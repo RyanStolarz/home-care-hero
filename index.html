@@ -312,7 +312,12 @@ const controls = new PointerLockControls(camera, document.body);
 const blocker = document.getElementById('blocker');
 document.getElementById('startBtn').addEventListener('click', ()=>controls.lock());
 controls.addEventListener('lock', ()=>blocker.style.display='none');
-controls.addEventListener('unlock', ()=>blocker.style.display='flex');
+controls.addEventListener('unlock', ()=>{
+  const modalOpen = document.querySelector('.modal-overlay.show');
+  if(!modalOpen){
+    blocker.style.display = 'flex';
+  }
+});;
 
 /* ================= HELPERS ================= */
 function stdMat(color, rough=0.75, metal=0.05){ return new THREE.MeshStandardMaterial({color, roughness:rough, metalness:metal}); }
