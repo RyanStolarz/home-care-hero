@@ -385,9 +385,8 @@ function canvasTexture(draw, w=256,h=128){
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
-/* FIX: labels above objects were unreadable — a fixed 30px font was crammed onto a tiny
-   256x128 canvas and then stretched onto a small sprite. Now we render onto a bigger,
-   higher-res canvas and auto-shrink the font until the text actually fits with margin. */
+/* Labels above objects: render onto a bigger, higher-res canvas and auto-shrink the
+   font until the text actually fits with margin, so it stays readable at any length. */
 function makeSignSprite(text, scale=1){
   const w=320, h=130;
   const tex = canvasTexture((ctx,cw,ch)=>{
@@ -413,10 +412,13 @@ function roundRect(ctx,x,y,w,h,r){
   ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
 }
 
-/* ===== hotspot registry (invisible raycast targets + glowing sparkle indicator) ===== */
+/* ===== hotspot registry (invisible raycast targets + glowing sparkle indicator) =====
+   Hitboxes are now larger (radius roughly doubled vs. before) and the raycast hit
+   distance is more forgiving, so stations are much easier to target from a normal
+   standing distance without needing pixel-perfect aim.                              */
 const hotspotMeshes = [];
 const hotspotData = {};
-function hotspot(id, pos, color, label, radius=0.22){
+function hotspot(id, pos, color, label, radius=0.4){
   const proxy = new THREE.Mesh(new THREE.SphereGeometry(radius,10,10),
     new THREE.MeshBasicMaterial({color, transparent:true, opacity:0.0, depthWrite:false}));
   proxy.position.copy(pos);
@@ -437,7 +439,7 @@ function hotspot(id, pos, color, label, radius=0.22){
   return proxy;
 }
 
-/* ===== simple furniture collision so new scenery doesn't get walked through oddly ===== */
+/* ===== simple furniture footprints, used to keep Chip's wandering from clipping through props ===== */
 const colliders = [];
 function addCollider(x,z,r){ colliders.push({x,z,r}); }
 
@@ -464,17 +466,15 @@ wall(ROOM*2,5,0,2.5,-ROOM, 0, 0xe8d9b8);
 wall(ROOM*2,5,0,2.5,ROOM, 0, 0xe8d9b8);
 wall(ROOM*2,5,-ROOM,2.5,0,Math.PI/2, 0xf0e3c6);
 wall(ROOM*2,5,ROOM,2.5,0,Math.PI/2, 0xf0e3c6);
-// baseboards (all four walls now, not just north/south)
+// baseboards (all four walls)
 for(const z of [-ROOM,ROOM]){ box(ROOM*2,0.25,0.35,0,0.12,z===-ROOM?-ROOM+0.15:ROOM-0.15,0xffffff); }
 for(const x of [-ROOM,ROOM]){ box(0.35,0.25,ROOM*2,x===-ROOM?-ROOM+0.15:ROOM-0.15,0.12,0,0xffffff); }
-// ceiling, closing the room off nicely
+// ceiling, closing the room off
 const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(ROOM*2, ROOM*2), stdMat(0xf7f1e3,0.95));
 ceiling.rotation.x = Math.PI/2; ceiling.position.y = 5; ceiling.receiveShadow = true;
 scene.add(ceiling);
-// ceiling beams for a little texture overhead
-for(let i=-1;i<=1;i++){
-  const beam = box(ROOM*2,0.12,0.18, 0,4.9,i*6, 0xd8c7a0);
-}
+// ceiling beams for a bit of texture overhead
+for(let i=-1;i<=1;i++){ box(ROOM*2,0.12,0.18, 0,4.9,i*6, 0xd8c7a0); }
 
 /* ================= DECOR / SCENERY HELPERS ================= */
 function windowMesh(w=1.6,h=1.8){
@@ -503,15 +503,11 @@ function addWindow(x,z,ry,y=2.6,w=1.5,h=1.7){
   win.rotation.y = ry;
   scene.add(win);
 }
-// north wall windows (face +z)
 addWindow(-4.5, -ROOM+0.2, 0);
 addWindow(4.5, -ROOM+0.2, 0);
-// south wall windows (face -z)
 addWindow(-4.5, ROOM-0.2, Math.PI);
 addWindow(4.5, ROOM-0.2, Math.PI);
-// west wall window (face +x)
 addWindow(-ROOM+0.2, 1.5, Math.PI/2);
-// east wall window (face -x)
 addWindow(ROOM-0.2, -1.5, -Math.PI/2);
 
 function potMesh(leafColor=0x6fae5e){
@@ -595,10 +591,7 @@ function soapDispenserMesh(){
   pump.position.y = 0.15; g.add(pump);
   return g;
 }
-function towelMesh(){
-  const g = new THREE.Mesh(new THREE.BoxGeometry(0.22,0.18,0.02), stdMat(0xffffff,0.8));
-  return g;
-}
+function towelMesh(){ return new THREE.Mesh(new THREE.BoxGeometry(0.22,0.18,0.02), stdMat(0xffffff,0.8)); }
 function coatRackMesh(){
   const g = new THREE.Group();
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,1.6,10), stdMat(0x5a3d26,0.6));
@@ -731,13 +724,10 @@ function corkboardMesh(){
 }
 
 /* --- scatter plants, posters, rugs, clutter around the room for life & character --- */
-const center = new THREE.Vector3(0,0,0);
-
-// center dining area
 const diningTable = tableMesh(1.6,0.9,0.75);
 diningTable.position.set(0,0,0);
 scene.add(diningTable);
-scene.add(rugMesh(2.3, 0xd9a86a, 0xb5793f).translateX(0));
+scene.add(rugMesh(2.3, 0xd9a86a, 0xb5793f));
 for(const [cx,cz] of [[-0.9,0],[0.9,0],[0,-0.65],[0,0.65]]){
   const c = chairMesh();
   c.position.set(cx,0,cz);
@@ -752,7 +742,6 @@ mug1.position.set(-0.35,0.8,-0.15);
 scene.add(mug1);
 addCollider(0,0,1.15);
 
-// ceiling fan + hanging lamp above the dining table
 const fan = ceilingFanMesh();
 fan.position.set(0,4.75,0);
 scene.add(fan);
@@ -760,7 +749,6 @@ const lamp = shadeLampMesh();
 lamp.position.set(0,4.4,2.4);
 scene.add(lamp);
 
-// potted plants scattered around corners & walls
 const plantSpots = [
   [-11.5,-0.5], [11.5,-0.5], [-11.5,6], [11.5,6], [-6,-11.5], [6,11.5], [-0.3,11.5]
 ];
@@ -771,7 +759,6 @@ for(const [px,pz] of plantSpots){
   addCollider(px,pz,0.25);
 }
 
-// wall posters for character (purely decorative, not gameplay hints)
 function handwashPoster(ctx,w,h){
   ctx.fillStyle='#fdf6e3'; ctx.fillRect(0,0,w,h);
   ctx.fillStyle='#2a6b3a'; ctx.font='bold 26px Arial'; ctx.textAlign='center';
@@ -816,12 +803,10 @@ for(const p of posterSpots){
   poster.rotation.y = p.ry;
   scene.add(poster);
 }
-// small corkboard near the med station
 const cork = corkboardMesh();
 cork.position.set(-7.7,1.9,-10.85);
 scene.add(cork);
 
-// bookshelf with colorful books, near the med station
 function bookshelfMesh(){
   const g = new THREE.Group();
   const frame = rbox(0.9,1.5,0.3,0x6b4a2e,0.03,0.6);
@@ -848,7 +833,6 @@ shelf.rotation.y = Math.PI/2;
 scene.add(shelf);
 addCollider(-11.2,-6.2,0.5);
 
-// counter clutter near sink stations (soap + towel)
 function sinkClutter(x,z,ry){
   const soap = soapDispenserMesh();
   soap.position.set(x,0.9,z); scene.add(soap);
@@ -860,12 +844,10 @@ function sinkClutter(x,z,ry){
 sinkClutter(-7.6+0.5,10.5,0.3);
 sinkClutter(8.2-0.5,7.5,0.3);
 
-// cutting board / counter clutter near insulin countertop
 const cuttingBoard = cuttingBoardMesh();
 cuttingBoard.position.set(9.6,0.9,10.9);
 scene.add(cuttingBoard);
 
-// coat rack + shoe mat near the "door" at the EpiPen station
 const rack = coatRackMesh();
 rack.position.set(11.3,0,-7.5);
 scene.add(rack);
@@ -874,16 +856,15 @@ const mat1 = shoeMatMesh();
 mat1.position.set(11.6,0,-8.3);
 scene.add(mat1);
 
-// a tiny rug under each of the four stations, for visual zoning
 scene.add((()=>{ const r = rugMesh(1.5, 0x6b8f71, 0x4a6b54); r.position.set(-9,0.005,-7.7); return r; })());
 scene.add((()=>{ const r = rugMesh(1.5, 0xd98e5a, 0xb5793f); r.position.set(9,0.005,-7.7); return r; })());
 scene.add((()=>{ const r = rugMesh(1.5, 0x8ecae6, 0x457b9d); r.position.set(-9,0.005,8.6); return r; })());
 scene.add((()=>{ const r = rugMesh(1.5, 0xffd166, 0xffb703); r.position.set(9,0.005,8.6); return r; })());
 
-// squirrel-themed easter egg: a cozy pet bed with an acorn toy near Chip's spawn
 const petBed = petBedMesh();
 petBed.position.set(1.4,0,3.3);
 scene.add(petBed);
+addCollider(1.4,3.3,0.45);
 const acornLoose = acornMesh();
 acornLoose.scale.set(1.8,1.8,1.8);
 acornLoose.position.set(-1.2,0.03,3.1);
@@ -957,6 +938,7 @@ function buildChip(){
   }
   const armL = makeArm(-1); const armR = makeArm(1);
   g.add(armL); g.add(armR);
+  g.userData.armL = armL;
   g.userData.armR = armR;
 
   function makeLeg(side){
@@ -970,8 +952,10 @@ function buildChip(){
     legGroup.position.set(side*0.14,0.12,0.02);
     return legGroup;
   }
-  g.add(makeLeg(-1));
-  g.add(makeLeg(1));
+  const legL = makeLeg(-1), legR = makeLeg(1);
+  g.add(legL); g.add(legR);
+  g.userData.legL = legL;
+  g.userData.legR = legR;
 
   const tailGroup = new THREE.Group();
   const tailSegs = 5;
@@ -997,17 +981,64 @@ chip.position.set(0,0,2.5);
 scene.add(chip);
 let chipBounceT = 0;
 
+/* ===== Chip wanders the house on his own now =====
+   He picks a random open spot (avoiding furniture footprints via `colliders`), waddles
+   there at a relaxed pace, pauses for a moment while looking back toward the player,
+   then picks a new spot and moves again. He'll never wander while a modal is open.    */
+function pickChipWanderTarget(){
+  for(let attempts=0; attempts<24; attempts++){
+    const x = (Math.random()*2-1)*(ROOM-1.6);
+    const z = (Math.random()*2-1)*(ROOM-1.6);
+    let blocked = false;
+    for(const c of colliders){ if(Math.hypot(x-c.x,z-c.z) < c.r+0.7){ blocked=true; break; } }
+    if(!blocked) return new THREE.Vector3(x,0,z);
+  }
+  return new THREE.Vector3(0,0,2.5);
+}
+chip.userData.target = pickChipWanderTarget();
+chip.userData.pause = 1.0 + Math.random()*2;
+chip.userData.speed = 1.0;
+
 function updateChip(dt){
   chipBounceT += dt;
-  chip.position.y = Math.sin(chipBounceT*2.2)*0.05;
-  if(chip.userData.target){
-    chip.position.x += (chip.userData.target.x - chip.position.x)*0.04;
-    chip.position.z += (chip.userData.target.z - chip.position.z)*0.04;
+  const t = chip.userData.target;
+  const dx = t.x - chip.position.x, dz = t.z - chip.position.z;
+  const dist = Math.hypot(dx,dz);
+  const walking = !(chip.userData.pause>0) && dist>0.25 && !anyModalOpen();
+
+  if(anyModalOpen()){
+    // freeze in place while a modal/task is open so he doesn't wander off mid-lesson
+    chip.position.y = Math.sin(chipBounceT*2.2)*0.04;
+  } else if(chip.userData.pause>0){
+    chip.userData.pause -= dt;
+    chip.position.y = Math.sin(chipBounceT*2.2)*0.04;
+    // idle: face the player, like he's checking in on you
+    const dxp = camera.position.x - chip.position.x, dzp = camera.position.z - chip.position.z;
+    chip.rotation.y = Math.atan2(dxp, dzp);
+  } else if(dist < 0.25){
+    chip.userData.pause = 1.2 + Math.random()*2.6;
+    chip.userData.target = pickChipWanderTarget();
+  } else {
+    const nx = dx/dist, nz = dz/dist;
+    const spd = chip.userData.speed;
+    chip.position.x += nx*spd*dt;
+    chip.position.z += nz*spd*dt;
+    chip.rotation.y = Math.atan2(nx, nz);
+    chip.position.y = Math.abs(Math.sin(chipBounceT*7))*0.08;
   }
+
   chip.userData.tail.rotation.z = Math.sin(chipBounceT*1.6)*0.12;
-  chip.userData.armR.rotation.z = Math.sin(chipBounceT*3)*0.15 - 0.2;
-  const dx = camera.position.x - chip.position.x, dz = camera.position.z - chip.position.z;
-  chip.rotation.y = Math.atan2(dx,dz);
+  if(walking){
+    chip.userData.legL.rotation.x = Math.sin(chipBounceT*7)*0.5;
+    chip.userData.legR.rotation.x = -Math.sin(chipBounceT*7)*0.5;
+    chip.userData.armL.rotation.z = Math.sin(chipBounceT*7)*0.25 + 0.2;
+    chip.userData.armR.rotation.z = -Math.sin(chipBounceT*7)*0.25 - 0.2;
+  } else {
+    chip.userData.legL.rotation.x = 0;
+    chip.userData.legR.rotation.x = 0;
+    chip.userData.armR.rotation.z = Math.sin(chipBounceT*3)*0.15 - 0.2;
+    chip.userData.armL.rotation.z = -Math.sin(chipBounceT*3)*0.1 + 0.15;
+  }
 }
 
 /* ================= CHIP SPEAKS ================= */
@@ -1162,223 +1193,4 @@ function epiPenMesh(){
   g.add(stripe);
   return g;
 }
-function epiCaseMesh(){
-  const base = rbox(0.5,0.12,0.22,0xffe3cf,0.03,0.6);
-  const lid = rbox(0.5,0.05,0.22,0xff8c00,0.03,0.5);
-  lid.position.y = 0.08;
-  const g = new THREE.Group(); g.add(base); g.add(lid);
-  return g;
-}
-function nutrientBagMesh(){
-  const g = new THREE.Group();
-  const bag = new THREE.Mesh(new THREE.CapsuleGeometry(0.17,0.32,4,10), new THREE.MeshPhysicalMaterial({color:0xfff2c7, transparent:true, opacity:0.75, roughness:0.2, transmission:0.5}));
-  bag.scale.set(0.55,1,0.3);
-  g.add(bag);
-  const port = new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.07,12), stdMat(0x3a86c8,0.4));
-  port.position.y = -0.32;
-  g.add(port);
-  const hookHole = new THREE.Mesh(new THREE.TorusGeometry(0.03,0.01,8,16), stdMat(0xffffff,0.5));
-  hookHole.position.y = 0.33;
-  g.add(hookHole);
-  return g;
-}
-function syringeMesh(small=false){
-  const g = new THREE.Group();
-  const scale = small?0.7:1;
-  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,0.26*scale,14), new THREE.MeshPhysicalMaterial({color:0xdceeff, transparent:true, opacity:0.5, roughness:0.1, transmission:0.6}));
-  barrel.rotation.z = Math.PI/2;
-  g.add(barrel);
-  const plunger = new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.14*scale,10), stdMat(0xff7b7b,0.4));
-  plunger.rotation.z = Math.PI/2; plunger.position.x = 0.17*scale;
-  g.add(plunger);
-  const needle = new THREE.Mesh(new THREE.ConeGeometry(0.006,0.1*scale,8), stdMat(0xcccccc,0.2,0.8));
-  needle.rotation.z = -Math.PI/2; needle.position.x = -0.18*scale;
-  g.add(needle);
-  return g;
-}
-function insulinVialMesh(){
-  const g = new THREE.Group();
-  const vial = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.16,16), new THREE.MeshPhysicalMaterial({color:0xcfe8ff, transparent:true, opacity:0.55, roughness:0.15, transmission:0.5}));
-  vial.position.y = 0.08;
-  g.add(vial);
-  const stopper = new THREE.Mesh(new THREE.CylinderGeometry(0.062,0.062,0.03,16), stdMat(0x333333,0.5));
-  stopper.position.y = 0.17;
-  g.add(stopper);
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.058,0.058,0.02,16), stdMat(0xffb703,0.4));
-  cap.position.y = 0.19;
-  g.add(cap);
-  const labelTex = canvasTexture((ctx,w,h)=>{
-    ctx.fillStyle='#ffffff'; roundRect(ctx,0,0,w,h,10); ctx.fill();
-    ctx.fillStyle='#1b2740'; ctx.font='bold 16px Arial'; ctx.textAlign='center';
-    ctx.fillText('INSULIN',w/2,h/2+5);
-  },110,50);
-  const lbl = new THREE.Mesh(new THREE.PlaneGeometry(0.1,0.045), new THREE.MeshBasicMaterial({map:labelTex, transparent:true}));
-  lbl.position.set(0,0.08,0.061);
-  g.add(lbl);
-  return g;
-}
-function juiceBoxMesh(){
-  const g = new THREE.Group();
-  const boxMesh = rbox(0.1,0.16,0.07,0xffcc33,0.01,0.7);
-  g.add(boxMesh);
-  const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.006,0.006,0.08,8), stdMat(0xff4d6d,0.4));
-  straw.position.set(0.02,0.1,0); straw.rotation.z = 0.3;
-  g.add(straw);
-  return g;
-}
-function sharpsBinMesh(){
-  const g = new THREE.Group();
-  const body = rbox(0.4,0.5,0.4,0xd62828,0.04,0.6);
-  body.position.y = 0.25;
-  g.add(body);
-  const lid = rbox(0.42,0.08,0.42,0x1a1a1a,0.03,0.5);
-  lid.position.y = 0.52;
-  g.add(lid);
-  const bioTex = canvasTexture((ctx,w,h)=>{
-    ctx.fillStyle='#d62828'; ctx.fillRect(0,0,w,h);
-    ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(w/2,h/2,h*0.3,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle='#fff'; ctx.font='bold 18px Arial'; ctx.textAlign='center';
-    ctx.fillText('SHARPS', w/2, h-10);
-  },100,100);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.2,0.2), new THREE.MeshBasicMaterial({map:bioTex, transparent:true}));
-  sign.position.set(0,0.3,0.21);
-  g.add(sign);
-  return g;
-}
-function glucometerMesh(){
-  const g = new THREE.Group();
-  const body = rbox(0.16,0.09,0.06,0x457b9d,0.02,0.4);
-  g.add(body);
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.1,0.05), new THREE.MeshStandardMaterial({color:0x8affa0, emissive:0x2a6b3a, emissiveIntensity:0.4}));
-  screen.position.set(0,0.015,0.031);
-  g.add(screen);
-  return g;
-}
-function mannequinArmMesh(){
-  const g = new THREE.Group();
-  const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.09,0.55,14), stdMat(0xf1c27d,0.6));
-  upper.rotation.z = Math.PI/2;
-  g.add(upper);
-  const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.07,0.5,14), stdMat(0xf1c27d,0.6));
-  fore.rotation.z = Math.PI/2; fore.position.set(0.5,-0.12,0);
-  g.add(fore);
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.04,12), stdMat(0xffffff,0.4));
-  cap.rotation.z = Math.PI/2; cap.position.set(0.25,-0.06,0.06);
-  g.add(cap);
-  return g;
-}
-function fridgeMesh(){
-  const g = new THREE.Group();
-  const body = rbox(1.1,2.0,1.0,0xf4f7f8,0.08,0.3);
-  body.position.y = 1.0;
-  g.add(body);
-  const handle1 = new THREE.Mesh(new THREE.CapsuleGeometry(0.02,0.4,4,8), stdMat(0xbbbbbb,0.3,0.5));
-  handle1.position.set(0.4,1.4,0.52); handle1.rotation.z=Math.PI/2;
-  g.add(handle1);
-  const handle2 = new THREE.Mesh(new THREE.CapsuleGeometry(0.02,0.3,4,8), stdMat(0xbbbbbb,0.3,0.5));
-  handle2.position.set(0.4,0.7,0.52); handle2.rotation.z=Math.PI/2;
-  g.add(handle2);
-  const seam = new THREE.Mesh(new THREE.BoxGeometry(1.08,0.02,0.02), stdMat(0xdddddd,0.3));
-  seam.position.set(0,1.55,0.5);
-  g.add(seam);
-  return g;
-}
-function sinkMesh(){
-  const g = new THREE.Group();
-  const counter = rbox(1.0,0.9,0.6,0xffffff,0.04,0.3);
-  counter.position.y = 0.45;
-  g.add(counter);
-  const basin = new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.22,0.12,20), stdMat(0xcccccc,0.3,0.4));
-  basin.position.set(0,0.85,0);
-  g.add(basin);
-  const faucet = new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.3,10), stdMat(0xaaaaaa,0.3,0.6));
-  faucet.position.set(0,1.1,-0.2);
-  g.add(faucet);
-  const spout = new THREE.Mesh(new THREE.TorusGeometry(0.1,0.015,8,16,Math.PI), stdMat(0xaaaaaa,0.3,0.6));
-  spout.position.set(0,1.22,-0.1); spout.rotation.x = Math.PI/2;
-  g.add(spout);
-  return g;
-}
-
-/* ================= STATION 1: MEDICATION (back-left corner) ================= */
-const medCenter = new THREE.Vector3(-9,0,-9);
-scene.add((()=>{ const c = rbox(2.4,0.95,1.2,0xb97a4d,0.08,0.7); c.position.set(medCenter.x,0.48,medCenter.z+2.5); return c; })());
-scene.add((()=>{ const cab = rbox(1.4,1.9,0.5,0x6b8f71,0.1,0.6); cab.position.set(medCenter.x,2.15,medCenter.z); return cab; })());
-const bottle1 = pillBottleMesh({name:'OXYCODONE 5mg', dose:'Take 1 tablet', freq:'Every 6 hours'});
-bottle1.position.set(medCenter.x+0.3,0.95,medCenter.z+2.3);
-scene.add(bottle1);
-hotspot('pillBottle', new THREE.Vector3(medCenter.x+0.3,1.0,medCenter.z+2.3), 0xffffff, 'Pill Bottle', 0.2);
-hotspot('cabinet', new THREE.Vector3(medCenter.x,2.1,medCenter.z+0.28), 0x2a4a2a, 'Medicine Cabinet', 0.3);
-const bottleDecoy = pillBottleMesh({name:'OXYCODONE 5mg', dose:'Take 1 tablet', freq:'Every 6 hours'}, 0xd9822b);
-bottleDecoy.position.set(medCenter.x-0.6,0.95,medCenter.z+2.3);
-bottleDecoy.visible = false;
-hotspot('counterDecoy', new THREE.Vector3(medCenter.x-0.6,0.95,medCenter.z+2.3), 0xcccccc, 'Leave on Counter', 0.2);
-
-const clockGroup = new THREE.Group();
-clockGroup.position.set(medCenter.x+1.3,2.2,medCenter.z+0.17);
-const clockFace3D = new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,0.04,28), stdMat(0xfffbe9,0.5));
-clockFace3D.rotation.x = Math.PI/2;
-clockGroup.add(clockFace3D);
-const clockRim = new THREE.Mesh(new THREE.TorusGeometry(0.32,0.025,8,28), stdMat(0xffb703,0.4));
-clockGroup.add(clockRim);
-const hourHand3D = new THREE.Mesh(new THREE.BoxGeometry(0.03,0.15,0.01), stdMat(0x1b2740,0.4));
-hourHand3D.position.set(0,0.06,0.025); clockGroup.add(hourHand3D);
-scene.add(clockGroup);
-hotspot('wallClock', new THREE.Vector3(medCenter.x+1.3,2.2,medCenter.z+0.3), 0xd62828, 'Wall Clock', 0.25);
-
-/* ================= STATION 2: EPIPEN (back-right corner) ================= */
-const epiCenter = new THREE.Vector3(9,0,-9);
-scene.add((()=>{ const c = rbox(2.4,0.95,1.2,0xb97a4d,0.08,0.7); c.position.set(epiCenter.x,0.48,epiCenter.z+2.5); return c; })());
-scene.add((()=>{ const t = rbox(1.0,0.9,1.3,0x8d8060,0.06,0.6); t.position.set(epiCenter.x-2.5,0.45,epiCenter.z+0.5); return t; })());
-const snackGroup = new THREE.Group();
-const snackBar = rbox(0.16,0.05,0.09,0xc2222d,0.015,0.4);
-snackGroup.add(snackBar);
-const snackSign = makeSignSprite('⚠ Contains Peanuts', 0.6);
-snackSign.position.y = 0.25;
-snackGroup.add(snackSign);
-snackGroup.position.set(epiCenter.x-2.5,0.95,epiCenter.z+0.5);
-scene.add(snackGroup);
-hotspot('snack', new THREE.Vector3(epiCenter.x-2.5,0.95,epiCenter.z+0.5), 0xffc971, 'Mystery Snack', 0.18);
-
-const epiCase3D = epiCaseMesh();
-epiCase3D.position.set(epiCenter.x+0.3,0.95,epiCenter.z+2.3);
-scene.add(epiCase3D);
-const epiPen3D = epiPenMesh();
-epiPen3D.position.set(epiCenter.x+0.3,1.08,epiCenter.z+2.3);
-scene.add(epiPen3D);
-hotspot('epiCase', new THREE.Vector3(epiCenter.x+0.3,1.0,epiCenter.z+2.3), 0xd62828, 'EpiPen Case', 0.25);
-
-scene.add((()=>{ const d = rbox(1.3,2.15,0.18,0x8d6e63,0.05,0.5); d.position.set(epiCenter.x+2.85,1.1,epiCenter.z-0.5); return d; })());
-scene.add((()=>{ const knob = new THREE.Mesh(new THREE.SphereGeometry(0.04,10,10), stdMat(0xffd166,0.3,0.5)); knob.position.set(epiCenter.x+2.4,1.0,epiCenter.z-0.4); return knob; })());
-hotspot('door', new THREE.Vector3(epiCenter.x+2.8,1.1,epiCenter.z-0.3), 0x3a2a1a, 'Door — Go to Hospital', 0.3);
-
-/* ================= STATION 3: PICC LINE (front-left corner) ================= */
-const piccCenter = new THREE.Vector3(-9,0,9);
-const ivPole = new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,2.3,10), stdMat(0xcccccc,0.3,0.6));
-ivPole.position.set(piccCenter.x,1.15,piccCenter.z);
-scene.add(ivPole);
-const ivBase = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,0.04,16), stdMat(0xbbbbbb,0.3,0.6));
-ivBase.position.set(piccCenter.x,0.02,piccCenter.z);
-scene.add(ivBase);
-const ivHook3D = new THREE.Mesh(new THREE.TorusGeometry(0.08,0.015,8,16), stdMat(0xcccccc,0.3,0.6));
-ivHook3D.position.set(piccCenter.x,2.3,piccCenter.z); ivHook3D.rotation.x = Math.PI/2;
-scene.add(ivHook3D);
-const bag3D = nutrientBagMesh();
-bag3D.position.set(piccCenter.x+0.35,2.05,piccCenter.z);
-bag3D.visible = false;
-scene.add(bag3D);
-hotspot('nutrientBag', new THREE.Vector3(piccCenter.x,1.4,piccCenter.z+0.6), 0xdde9f5, 'Nutrient Bag', 0.22);
-hotspot('ivHook', new THREE.Vector3(piccCenter.x,2.3,piccCenter.z), 0x999999, 'IV Pole Hook', 0.2);
-hotspot('tubingSpike', new THREE.Vector3(piccCenter.x+0.35,1.7,piccCenter.z), 0xffffff, 'Tubing Spike', 0.2);
-
-const piccSink = sinkMesh();
-piccSink.position.set(piccCenter.x+1.6,0,piccCenter.z+1);
-scene.add(piccSink);
-hotspot('sinkPicc', new THREE.Vector3(piccCenter.x+1.6,1.1,piccCenter.z+1), 0x66ccff, 'Sink — Wash Hands', 0.3);
-
-const mannArm = mannequinArmMesh();
-mannArm.position.set(piccCenter.x+2.3,1.0,piccCenter.z-0.5);
-scene.add(mannArm);
-hotspot('piccCap', new THREE.Vector3(piccCenter.x+2.5,0.94,piccCenter.z-0.44), 0xffb703, 'PICC Line Cap', 0.18);
-
-/* ================= STATION 4: INSULIN (front-right corner
+function epiC
