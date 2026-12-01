@@ -64,6 +64,8 @@
     cursor:pointer;font-weight:bold;margin:6px;}
   .modal-box button.secondary{background:#3a4a6b;color:#fff;}
   .modal-box button:hover{filter:brightness(1.1);}
+  .choiceGroup{display:flex;flex-direction:column;gap:10px;margin-top:12px;}
+  .choiceGroup button{margin:0;}
 
   #clockFace{width:220px;height:220px;border-radius:50%;background:#fffbe9;border:6px solid #ffb703;
     position:relative;margin:14px auto;}
@@ -94,7 +96,7 @@
     <div class="controls">
       <b>WASD</b> move &nbsp; <b>Mouse</b> look &nbsp; <b>E</b> interact &nbsp; <b>Esc</b> pause<br>
       Walk up to any glowing station and press E. Stations are independent — any order! <br>
-      Mistakes cost health. Keep calm, follow the steps, and you'll be fine.
+      Mistakes cost health. Keep calm, read carefully, and think before you choose.
     </div>
   </div>
 </div>
@@ -120,7 +122,7 @@
   <div class="modal-box">
     <h2>💊 Medication Label</h2>
     <p id="labelText" style="text-align:left;background:#0e1626;padding:10px;border-radius:8px;"></p>
-    <button onclick="closeModal('modal-label'); medFns.labelDone();">Got it — let's store it safely</button>
+    <button onclick="medFns.labelDone();">Got it — let's figure out what to do with it</button>
   </div>
 </div>
 
@@ -128,8 +130,10 @@
   <div class="modal-box">
     <h2>🔒 Store the Medication</h2>
     <p>Where should this opioid medication go?</p>
-    <button onclick="medFns.storeChoice(true)">Locked cabinet, cool & dry, out of reach of kids/pets</button><br>
-    <button class="secondary" onclick="medFns.storeChoice(false)">Just leave it on the counter</button>
+    <div class="choiceGroup">
+      <button class="secondary" onclick="medFns.storeChoice(false)">Leave it out on the counter, handy for next time</button>
+      <button class="secondary" onclick="medFns.storeChoice(true)">Put it away in the locked cabinet</button>
+    </div>
   </div>
 </div>
 
@@ -154,9 +158,11 @@
     <p id="epiStepText">Step 1: Remove the blue safety cap</p>
     <button id="epiCapBtn" onclick="epiFns.removeCap()">Remove Blue Safety Cap</button>
     <div id="epiThighStep" style="display:none;">
-      <p>Press firmly into the <b>outer thigh</b> and hold.</p>
-      <button class="secondary" onclick="epiFns.startInnerArm()">Press into Arm (wrong)</button>
-      <button onmousedown="epiFns.startHold()" onmouseup="epiFns.stopHold()" onmouseleave="epiFns.stopHold()">Hold on Outer Thigh</button>
+      <p>Where do you administer the injection? Press firmly and hold for a count of three.</p>
+      <div class="choiceGroup">
+        <button class="secondary" onmousedown="epiFns.startHold()" onmouseup="epiFns.stopHold()" onmouseleave="epiFns.stopHold()">Press into the Outer Thigh</button>
+        <button class="secondary" onclick="epiFns.startInnerArm()">Press into the Upper Arm</button>
+      </div>
       <div class="bar-wrap"><div class="bar-fill" id="epiHoldBar"></div></div>
     </div>
   </div>
@@ -166,8 +172,10 @@
   <div class="modal-box">
     <h2>🧪 Inspect Nutrient Bag</h2>
     <p>Check the bag before hanging it. What do you see?</p>
-    <button onclick="piccFns.bagChoice(true)">Clear fluid, not expired ✅</button><br>
-    <button class="secondary" onclick="piccFns.bagChoice(false)">Cloudy / past expiration</button>
+    <div class="choiceGroup">
+      <button class="secondary" onclick="piccFns.bagChoice(false)">Slightly cloudy, and past the date on the label</button>
+      <button class="secondary" onclick="piccFns.bagChoice(true)">Clear, and well within the date on the label</button>
+    </div>
   </div>
 </div>
 
@@ -175,8 +183,10 @@
   <div class="modal-box">
     <h2>🧷 Spike the Bag</h2>
     <p>Insert the tubing spike into the bag port.</p>
-    <button class="secondary" onclick="piccFns.spike(false)">Touch the sterile tip first (wrong)</button><br>
-    <button onclick="piccFns.spike(true)">Insert carefully without touching the tip</button>
+    <div class="choiceGroup">
+      <button class="secondary" onclick="piccFns.spike(true)">Line it up and push the spike straight in</button>
+      <button class="secondary" onclick="piccFns.spike(false)">Touch the tip to steady it, then push in</button>
+    </div>
   </div>
 </div>
 
@@ -192,7 +202,7 @@
 <div class="modal-overlay" id="modal-cleanconnect">
   <div class="modal-box">
     <h2>🧼 Clean &amp; Connect</h2>
-    <p>Scrub the PICC line cap with an alcohol wipe for a full 15 seconds, then connect.</p>
+    <p>Scrub the PICC line cap with an alcohol wipe, then connect.</p>
     <div class="bar-wrap"><div class="bar-fill" id="scrubBar"></div></div>
     <button onmousedown="piccFns.startScrub()" onmouseup="piccFns.stopScrub()" onmouseleave="piccFns.stopScrub()">Hold to Scrub</button>
     <button id="connectBtn" style="display:none;" onclick="piccFns.connect()">Connect Tubing & Start Pump</button>
@@ -203,8 +213,10 @@
   <div class="modal-box">
     <h2>👀 Monitor the Site</h2>
     <p>How does the PICC insertion site look?</p>
-    <button onclick="piccFns.monitor(true)">Clean, dry, no redness ✅</button><br>
-    <button class="secondary" onclick="piccFns.monitor(false)">A little red and warm — ignore it</button>
+    <div class="choiceGroup">
+      <button class="secondary" onclick="piccFns.monitor(false)">A little red and warm around the edges</button>
+      <button class="secondary" onclick="piccFns.monitor(true)">Clean and dry, matching the skin around it</button>
+    </div>
   </div>
 </div>
 
@@ -221,8 +233,10 @@
   <div class="modal-box">
     <h2>⚠️ Low Blood Sugar!</h2>
     <p>Your reading is low. What should you do first?</p>
-    <button onclick="insulinFns.lowChoice(true)">Drink fast-acting sugar (juice box)</button><br>
-    <button class="secondary" onclick="insulinFns.lowChoice(false)">Give yourself insulin</button>
+    <div class="choiceGroup">
+      <button class="secondary" onclick="insulinFns.lowChoice(false)">Give yourself insulin to bring it into range</button>
+      <button class="secondary" onclick="insulinFns.lowChoice(true)">Drink a fast-acting sugar source, like juice</button>
+    </div>
   </div>
 </div>
 
@@ -240,17 +254,21 @@
 <div class="modal-overlay" id="modal-inject">
   <div class="modal-box">
     <h2>💉 Inject</h2>
-    <p>Pinch skin at the correct site and inject.</p>
-    <button class="secondary" onclick="insulinFns.injectSite(false)">Inject near a visible vein (wrong)</button><br>
-    <button onclick="insulinFns.injectSite(true)">Inject into pinched abdomen fat ✅</button>
+    <p>Pinch your skin and choose where to inject.</p>
+    <div class="choiceGroup">
+      <button class="secondary" onclick="insulinFns.injectSite(true)">Into the pinched fat of your abdomen</button>
+      <button class="secondary" onclick="insulinFns.injectSite(false)">Near a visible vein, for faster delivery</button>
+    </div>
   </div>
 </div>
 
 <div class="modal-overlay" id="modal-dispose">
   <div class="modal-box">
     <h2>🗑️ Dispose of the Needle</h2>
-    <button class="secondary" onclick="insulinFns.dispose(false)">Throw in regular trash</button><br>
-    <button onclick="insulinFns.dispose(true)">Put in Sharps Container ✅</button>
+    <div class="choiceGroup">
+      <button class="secondary" onclick="insulinFns.dispose(true)">Sharps container</button>
+      <button class="secondary" onclick="insulinFns.dispose(false)">Regular trash can</button>
+    </div>
   </div>
 </div>
 
@@ -307,17 +325,44 @@ scene.add(sun);
 const fillLight = new THREE.PointLight(0xffe9b0, 0.6, 20);
 fillLight.position.set(-6,4,6);
 scene.add(fillLight);
+const pendantLight = new THREE.PointLight(0xffe2a8, 0.5, 14);
+pendantLight.position.set(0,4.4,0);
+scene.add(pendantLight);
 
+/* ================= POINTER LOCK / MODAL MANAGEMENT =================
+   FIX: the old code re-locked the pointer inside closeModal() and unlocked it in openModal()
+   with no coordination. When one modal closed and another opened right away (or a lock request
+   was still pending), the lock/unlock events raced: either the pause "start menu" appeared on
+   top of the modal, or the pointer got locked while a modal was open so nothing was clickable.
+   Now: the start/pause screen is shown ONLY when no modal is open, a lock that lands while a
+   modal is open is immediately released, and re-locking is deferred and re-checked.            */
 const controls = new PointerLockControls(camera, document.body);
 const blocker = document.getElementById('blocker');
-document.getElementById('startBtn').addEventListener('click', ()=>controls.lock());
-controls.addEventListener('lock', ()=>blocker.style.display='none');
+const startBtn = document.getElementById('startBtn');
+const keys = {};
+
+function anyModalOpen(){ return !!document.querySelector('.modal-overlay.show'); }
+function showBlocker(){ blocker.style.display = 'flex'; }
+function hideBlocker(){ blocker.style.display = 'none'; }
+
+startBtn.addEventListener('click', ()=>controls.lock());
+controls.addEventListener('lock', ()=>{
+  if(anyModalOpen()){ controls.unlock(); return; }   // a modal opened while the lock request was pending
+  hideBlocker();
+  startBtn.textContent = 'Resume Training';
+});
 controls.addEventListener('unlock', ()=>{
-  const modalOpen = document.querySelector('.modal-overlay.show');
-  if(!modalOpen){
-    blocker.style.display = 'flex';
-  }
-});;
+  for(const k in keys) keys[k] = false;
+  if(anyModalOpen()) return;                          // unlocked on purpose to use a modal
+  showBlocker();                                      // otherwise the player paused with Esc
+});
+document.addEventListener('pointerlockerror', ()=>{
+  if(!anyModalOpen() && !controls.isLocked) showBlocker();
+});
+// Safety net: if the pointer is free, nothing is open and the pause screen is hidden, a click re-locks.
+document.addEventListener('click', ()=>{
+  if(!controls.isLocked && !anyModalOpen() && blocker.style.display === 'none') controls.lock();
+});
 
 /* ================= HELPERS ================= */
 function stdMat(color, rough=0.75, metal=0.05){ return new THREE.MeshStandardMaterial({color, roughness:rough, metalness:metal}); }
@@ -340,15 +385,26 @@ function canvasTexture(draw, w=256,h=128){
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+/* FIX: labels above objects were unreadable — a fixed 30px font was crammed onto a tiny
+   256x128 canvas and then stretched onto a small sprite. Now we render onto a bigger,
+   higher-res canvas and auto-shrink the font until the text actually fits with margin. */
 function makeSignSprite(text, scale=1){
-  const tex = canvasTexture((ctx,w,h)=>{
+  const w=320, h=130;
+  const tex = canvasTexture((ctx,cw,ch)=>{
     ctx.fillStyle='rgba(20,25,45,0.85)';
-    roundRect(ctx,0,0,w,h,20); ctx.fill();
-    ctx.font='bold 30px Arial'; ctx.fillStyle='#ffd166'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillText(text,w/2,h/2);
-  });
+    roundRect(ctx,0,0,cw,ch,22); ctx.fill();
+    ctx.strokeStyle='rgba(255,183,3,0.6)'; ctx.lineWidth=3;
+    roundRect(ctx,3,3,cw-6,ch-6,20); ctx.stroke();
+    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#ffd166';
+    let fontSize = 34;
+    let font = `bold %%MATHBLOCK0%%{fontSize}px Arial`;
+    }
+    ctx.fillText(text, cw/2, ch/2);
+  }, w, h);
   const spr = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true}));
-  spr.scale.set(1.6*scale,0.8*scale,1);
+  const aspect = w/h;
+  const spriteH = 0.62*scale;
+  spr.scale.set(spriteH*aspect, spriteH, 1);
   return spr;
 }
 function roundRect(ctx,x,y,w,h,r){
@@ -381,6 +437,10 @@ function hotspot(id, pos, color, label, radius=0.22){
   return proxy;
 }
 
+/* ===== simple furniture collision so new scenery doesn't get walked through oddly ===== */
+const colliders = [];
+function addCollider(x,z,r){ colliders.push({x,z,r}); }
+
 /* ================= ROOM (Pixar kitchen) ================= */
 const ROOM = 13;
 const floorTex = canvasTexture((ctx,w,h)=>{
@@ -404,8 +464,430 @@ wall(ROOM*2,5,0,2.5,-ROOM, 0, 0xe8d9b8);
 wall(ROOM*2,5,0,2.5,ROOM, 0, 0xe8d9b8);
 wall(ROOM*2,5,-ROOM,2.5,0,Math.PI/2, 0xf0e3c6);
 wall(ROOM*2,5,ROOM,2.5,0,Math.PI/2, 0xf0e3c6);
-// baseboards
-for(const z of [-ROOM,ROOM]){ const b=box(ROOM*2,0.25,0.35,0,0.12,z===-ROOM?-ROOM+0.15:ROOM-0.15,0xffffff); }
+// baseboards (all four walls now, not just north/south)
+for(const z of [-ROOM,ROOM]){ box(ROOM*2,0.25,0.35,0,0.12,z===-ROOM?-ROOM+0.15:ROOM-0.15,0xffffff); }
+for(const x of [-ROOM,ROOM]){ box(0.35,0.25,ROOM*2,x===-ROOM?-ROOM+0.15:ROOM-0.15,0.12,0,0xffffff); }
+// ceiling, closing the room off nicely
+const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(ROOM*2, ROOM*2), stdMat(0xf7f1e3,0.95));
+ceiling.rotation.x = Math.PI/2; ceiling.position.y = 5; ceiling.receiveShadow = true;
+scene.add(ceiling);
+// ceiling beams for a little texture overhead
+for(let i=-1;i<=1;i++){
+  const beam = box(ROOM*2,0.12,0.18, 0,4.9,i*6, 0xd8c7a0);
+}
+
+/* ================= DECOR / SCENERY HELPERS ================= */
+function windowMesh(w=1.6,h=1.8){
+  const g = new THREE.Group();
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(w+0.18,h+0.18,0.08), stdMat(0xffffff,0.5));
+  g.add(frame);
+  const skyTex = canvasTexture((ctx,cw,ch)=>{
+    const grad = ctx.createLinearGradient(0,0,0,ch);
+    grad.addColorStop(0,'#8ecae6'); grad.addColorStop(1,'#e8f6ff');
+    ctx.fillStyle=grad; ctx.fillRect(0,0,cw,ch);
+    ctx.fillStyle='rgba(255,255,255,0.9)';
+    for(let i=0;i<4;i++){ const cx=30+i*55, cy=35+((i%2)*14); ctx.beginPath(); ctx.ellipse(cx,cy,26,13,0,0,Math.PI*2); ctx.fill(); }
+    ctx.fillStyle='#8fae6b';
+    ctx.beginPath(); ctx.moveTo(0,ch); ctx.lineTo(0,ch*0.74); ctx.quadraticCurveTo(cw*0.3,ch*0.5,cw*0.6,ch*0.72); ctx.quadraticCurveTo(cw*0.85,ch*0.58,cw,ch*0.76); ctx.lineTo(cw,ch); ctx.fill();
+  },200,220);
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({map:skyTex}));
+  pane.position.z = 0.045;
+  g.add(pane);
+  const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.05,h,0.1), stdMat(0xffffff,0.5)); vBar.position.z=0.055; g.add(vBar);
+  const hBar = new THREE.Mesh(new THREE.BoxGeometry(w,0.05,0.1), stdMat(0xffffff,0.5)); hBar.position.z=0.055; g.add(hBar);
+  return g;
+}
+function addWindow(x,z,ry,y=2.6,w=1.5,h=1.7){
+  const win = windowMesh(w,h);
+  win.position.set(x,y,z);
+  win.rotation.y = ry;
+  scene.add(win);
+}
+// north wall windows (face +z)
+addWindow(-4.5, -ROOM+0.2, 0);
+addWindow(4.5, -ROOM+0.2, 0);
+// south wall windows (face -z)
+addWindow(-4.5, ROOM-0.2, Math.PI);
+addWindow(4.5, ROOM-0.2, Math.PI);
+// west wall window (face +x)
+addWindow(-ROOM+0.2, 1.5, Math.PI/2);
+// east wall window (face -x)
+addWindow(ROOM-0.2, -1.5, -Math.PI/2);
+
+function potMesh(leafColor=0x6fae5e){
+  const g = new THREE.Group();
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.13,0.26,14), stdMat(0xb5673a,0.7));
+  pot.position.y = 0.13; pot.castShadow = true;
+  g.add(pot);
+  const dirt = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,0.03,14), stdMat(0x4a3621,0.9));
+  dirt.position.y = 0.265;
+  g.add(dirt);
+  for(let i=0;i<6;i++){
+    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.07,0.32,6), stdMat(leafColor,0.6));
+    const a = i/6*Math.PI*2;
+    leaf.position.set(Math.cos(a)*0.08, 0.42+Math.random()*0.08, Math.sin(a)*0.08);
+    leaf.rotation.x = (Math.random()-0.5)*0.4;
+    leaf.rotation.z = (Math.random()-0.5)*0.4;
+    leaf.castShadow = true;
+    g.add(leaf);
+  }
+  return g;
+}
+function posterMesh(drawFn, w=0.7, h=0.95){
+  const g = new THREE.Group();
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(w+0.08,h+0.08,0.04), stdMat(0x6b4a2e,0.6));
+  g.add(frame);
+  const tex = canvasTexture(drawFn, 240, 320);
+  const art = new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({map:tex}));
+  art.position.z = 0.025;
+  g.add(art);
+  return g;
+}
+function rugMesh(radius, colorA, colorB){
+  const tex = canvasTexture((ctx,w,h)=>{
+    ctx.fillStyle = colorA; ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle = colorB; ctx.lineWidth = 10;
+    ctx.strokeRect(14,14,w-28,h-28);
+    ctx.beginPath(); ctx.arc(w/2,h/2,w*0.28,0,Math.PI*2); ctx.stroke();
+  },256,256);
+  const rug = new THREE.Mesh(new THREE.CircleGeometry(radius,28), new THREE.MeshStandardMaterial({map:tex, roughness:0.95}));
+  rug.rotation.x = -Math.PI/2;
+  rug.position.y = 0.011;
+  rug.receiveShadow = true;
+  return rug;
+}
+function bookMesh(color, x, y, z){
+  const h = 0.18 + Math.random()*0.08;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.04,h,0.14), stdMat(color,0.6));
+  m.position.set(x,y+h/2,z);
+  m.rotation.z = (Math.random()-0.5)*0.05;
+  m.castShadow = true;
+  return m;
+}
+function mugMesh(color=0xffffff){
+  const g = new THREE.Group();
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.04,0.08,14), stdMat(color,0.4));
+  cup.position.y = 0.04; g.add(cup);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.025,0.008,8,12,Math.PI*1.4), stdMat(color,0.4));
+  handle.position.set(0.045,0.04,0); handle.rotation.y = Math.PI/2;
+  g.add(handle);
+  return g;
+}
+function bowlOfFruitMesh(){
+  const g = new THREE.Group();
+  const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.16,16,10,0,Math.PI*2,0,Math.PI/2), stdMat(0xe0c9a6,0.5));
+  g.add(bowl);
+  const fruitColors = [0xd62828,0xffb703,0x6fae5e,0xff6f00];
+  for(let i=0;i<5;i++){
+    const f = new THREE.Mesh(new THREE.SphereGeometry(0.055,10,10), stdMat(fruitColors[i%fruitColors.length],0.4));
+    const a = i/5*Math.PI*2;
+    f.position.set(Math.cos(a)*0.07, 0.07+Math.random()*0.03, Math.sin(a)*0.07);
+    f.castShadow = true;
+    g.add(f);
+  }
+  return g;
+}
+function soapDispenserMesh(){
+  const g = new THREE.Group();
+  const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.035,0.12,10), stdMat(0x8ecae6,0.3,0.1));
+  bottle.position.y = 0.06; g.add(bottle);
+  const pump = new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.06,8), stdMat(0xcccccc,0.3,0.4));
+  pump.position.y = 0.15; g.add(pump);
+  return g;
+}
+function towelMesh(){
+  const g = new THREE.Mesh(new THREE.BoxGeometry(0.22,0.18,0.02), stdMat(0xffffff,0.8));
+  return g;
+}
+function coatRackMesh(){
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,1.6,10), stdMat(0x5a3d26,0.6));
+  pole.position.y = 0.8; g.add(pole);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.26,0.04,14), stdMat(0x5a3d26,0.6));
+  base.position.y = 0.02; g.add(base);
+  for(let i=0;i<4;i++){
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.035,0.01,6,10,Math.PI), stdMat(0x3a3a3a,0.5));
+    const a = i/4*Math.PI*2;
+    hook.position.set(Math.cos(a)*0.06, 1.45, Math.sin(a)*0.06);
+    hook.rotation.y = a;
+    g.add(hook);
+  }
+  const coat = rbox(0.26,0.5,0.1,0x4b6a8c,0.04,0.7);
+  coat.position.set(0.1,1.1,0.05);
+  g.add(coat);
+  return g;
+}
+function shoeMatMesh(){
+  const mat = new THREE.Mesh(new THREE.PlaneGeometry(0.7,0.4), stdMat(0x5a5a5a,0.9));
+  mat.rotation.x = -Math.PI/2; mat.position.y = 0.012;
+  return mat;
+}
+function tableMesh(w,d,legH){
+  const g = new THREE.Group();
+  const top = rbox(w,0.08,d,0xb5793f,0.02,0.6);
+  top.position.y = legH;
+  g.add(top);
+  const legOffsetsX = [-w/2+0.12, w/2-0.12], legOffsetsZ = [-d/2+0.12, d/2-0.12];
+  for(const lx of legOffsetsX) for(const lz of legOffsetsZ){
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,legH,10), stdMat(0x7a4f28,0.6));
+    leg.position.set(lx, legH/2, lz);
+    leg.castShadow = true;
+    g.add(leg);
+  }
+  return g;
+}
+function chairMesh(){
+  const g = new THREE.Group();
+  const seat = rbox(0.38,0.06,0.38,0x8d5a34,0.03,0.6);
+  seat.position.y = 0.45; g.add(seat);
+  const back = rbox(0.38,0.5,0.06,0x8d5a34,0.03,0.6);
+  back.position.set(0,0.72,-0.16); g.add(back);
+  for(const sx of [-0.15,0.15]) for(const sz of [-0.15,0.15]){
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,0.45,8), stdMat(0x6b4425,0.6));
+    leg.position.set(sx,0.225,sz); g.add(leg);
+  }
+  return g;
+}
+function ceilingFanMesh(){
+  const g = new THREE.Group();
+  const mount = new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.25,8), stdMat(0x3a3a3a,0.4));
+  mount.position.y = -0.12; g.add(mount);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,0.06,12), stdMat(0x2a2a2a,0.4));
+  g.add(hub);
+  const bladeGroup = new THREE.Group();
+  for(let i=0;i<4;i++){
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.55,0.02,0.1), stdMat(0x5a4328,0.6));
+    blade.position.x = 0.32;
+    const wrap = new THREE.Group();
+    wrap.add(blade);
+    wrap.rotation.y = i/4*Math.PI*2;
+    bladeGroup.add(wrap);
+  }
+  g.add(bladeGroup);
+  g.userData.blades = bladeGroup;
+  return g;
+}
+function shadeLampMesh(){
+  const g = new THREE.Group();
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.01,0.01,0.6,6), stdMat(0x333333,0.4));
+  cord.position.y = 0.3; g.add(cord);
+  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.25,0.22,16,1,true), stdMat(0xffd9a0,0.5));
+  shade.rotation.x = Math.PI; shade.position.y = -0.02;
+  g.add(shade);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05,10,10), new THREE.MeshStandardMaterial({color:0xfff3c4, emissive:0xffecaa, emissiveIntensity:0.6}));
+  bulb.position.y = -0.06;
+  g.add(bulb);
+  return g;
+}
+function cuttingBoardMesh(){
+  const g = new THREE.Group();
+  const board = rbox(0.3,0.02,0.2,0xc9a06a,0.02,0.6);
+  g.add(board);
+  const knifeBlade = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.015,0.03), stdMat(0xcccccc,0.2,0.8));
+  knifeBlade.position.set(0.12,0.02,0.08);
+  g.add(knifeBlade);
+  const knifeHandle = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.02,0.035), stdMat(0x3a2a1a,0.6));
+  knifeHandle.position.set(0.21,0.02,0.08);
+  g.add(knifeHandle);
+  return g;
+}
+function acornMesh(){
+  const g = new THREE.Group();
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.035,10,10,0,Math.PI*2,0,Math.PI/2), stdMat(0x5a3d26,0.6));
+  g.add(cap);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.03,10,10), stdMat(0xb5793f,0.5));
+  body.position.y = -0.025;
+  g.add(body);
+  return g;
+}
+function petBedMesh(){
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,0.1,20), stdMat(0xd98e5a,0.8));
+  base.position.y = 0.05; g.add(base);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.33,0.07,10,24), stdMat(0xe8ac78,0.8));
+  rim.rotation.x = Math.PI/2; rim.position.y = 0.1;
+  g.add(rim);
+  const toy = acornMesh();
+  toy.scale.set(2.4,2.4,2.4);
+  toy.position.set(0.1,0.17,0.05);
+  g.add(toy);
+  return g;
+}
+function corkboardMesh(){
+  const g = new THREE.Group();
+  const board = new THREE.Mesh(new THREE.BoxGeometry(0.7,0.5,0.03), stdMat(0xc9a86a,0.9));
+  g.add(board);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.76,0.56,0.04), stdMat(0x7a4f28,0.6));
+  frame.position.z = -0.01;
+  g.add(frame);
+  const noteColors = [0xffe28a,0xa8e6a1,0xa8c8ff];
+  for(let i=0;i<3;i++){
+    const note = new THREE.Mesh(new THREE.PlaneGeometry(0.14,0.1), new THREE.MeshBasicMaterial({color:noteColors[i]}));
+    note.position.set(-0.22+i*0.22, 0.1-((i%2)*0.1), 0.02);
+    note.rotation.z = (Math.random()-0.5)*0.2;
+    g.add(note);
+  }
+  return g;
+}
+
+/* --- scatter plants, posters, rugs, clutter around the room for life & character --- */
+const center = new THREE.Vector3(0,0,0);
+
+// center dining area
+const diningTable = tableMesh(1.6,0.9,0.75);
+diningTable.position.set(0,0,0);
+scene.add(diningTable);
+scene.add(rugMesh(2.3, 0xd9a86a, 0xb5793f).translateX(0));
+for(const [cx,cz] of [[-0.9,0],[0.9,0],[0,-0.65],[0,0.65]]){
+  const c = chairMesh();
+  c.position.set(cx,0,cz);
+  c.rotation.y = Math.atan2(-cz,-cx)+Math.PI/2;
+  scene.add(c);
+}
+const bowl = bowlOfFruitMesh();
+bowl.position.set(0.3,0.8,0.1);
+scene.add(bowl);
+const mug1 = mugMesh(0xffb703);
+mug1.position.set(-0.35,0.8,-0.15);
+scene.add(mug1);
+addCollider(0,0,1.15);
+
+// ceiling fan + hanging lamp above the dining table
+const fan = ceilingFanMesh();
+fan.position.set(0,4.75,0);
+scene.add(fan);
+const lamp = shadeLampMesh();
+lamp.position.set(0,4.4,2.4);
+scene.add(lamp);
+
+// potted plants scattered around corners & walls
+const plantSpots = [
+  [-11.5,-0.5], [11.5,-0.5], [-11.5,6], [11.5,6], [-6,-11.5], [6,11.5], [-0.3,11.5]
+];
+for(const [px,pz] of plantSpots){
+  const p = potMesh(Math.random()<0.5?0x6fae5e:0x4f8f5a);
+  p.position.set(px,0,pz);
+  scene.add(p);
+  addCollider(px,pz,0.25);
+}
+
+// wall posters for character (purely decorative, not gameplay hints)
+function handwashPoster(ctx,w,h){
+  ctx.fillStyle='#fdf6e3'; ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='#2a6b3a'; ctx.font='bold 26px Arial'; ctx.textAlign='center';
+  ctx.fillText('🧼', w/2, 60);
+  ctx.fillStyle='#333'; ctx.font='bold 18px Arial';
+  ctx.fillText('CLEAN HANDS,', w/2, 140);
+  ctx.fillText('HAPPY HOME', w/2, 165);
+  ctx.strokeStyle='#2a6b3a'; ctx.lineWidth=4; ctx.strokeRect(14,14,w-28,h-28);
+}
+function familyPhotoPoster(ctx,w,h){
+  ctx.fillStyle='#fffdf5'; ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='#cfe8ff'; ctx.fillRect(20,20,w-40,h-90);
+  ctx.fillStyle='#c07a3e'; ctx.beginPath(); ctx.arc(w*0.4,h*0.55,30,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#8d6e63'; ctx.beginPath(); ctx.arc(w*0.62,h*0.6,26,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#333'; ctx.font='20px "Trebuchet MS"'; ctx.textAlign='center';
+  ctx.fillText('Home Sweet Home', w/2, h-40);
+}
+function mountainPoster(ctx,w,h){
+  ctx.fillStyle='#dff0ff'; ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='#7a9bbf'; ctx.beginPath(); ctx.moveTo(0,h*0.6); ctx.lineTo(w*0.3,h*0.3); ctx.lineTo(w*0.55,h*0.55); ctx.lineTo(w*0.8,h*0.25); ctx.lineTo(w,h*0.5); ctx.lineTo(w,h); ctx.lineTo(0,h); ctx.fill();
+  ctx.fillStyle='#50708f'; ctx.beginPath(); ctx.moveTo(w*0.2,h*0.65); ctx.lineTo(w*0.45,h*0.4); ctx.lineTo(w*0.7,h*0.68); ctx.lineTo(0.9*w,h*0.52); ctx.lineTo(w,h*0.7); ctx.lineTo(w,h); ctx.lineTo(w*0.2,h); ctx.fill();
+}
+function calendarPoster(ctx,w,h){
+  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='#d62828'; ctx.fillRect(0,0,w,40);
+  ctx.fillStyle='#fff'; ctx.font='bold 20px Arial'; ctx.textAlign='center';
+  ctx.fillText('MEDICATION', w/2, 27);
+  ctx.strokeStyle='#ccc';
+  for(let i=1;i<7;i++){ ctx.beginPath(); ctx.moveTo(10,40+i*38); ctx.lineTo(w-10,40+i*38); ctx.stroke(); }
+  ctx.fillStyle='#333'; ctx.font='14px Arial';
+  for(let i=0;i<6;i++){ ctx.fillText('— reminder —', w/2, 70+i*38); }
+}
+const posterSpots = [
+  {fn:handwashPoster, x:-10.9, z:9.4, ry:-Math.PI/2},
+  {fn:familyPhotoPoster, x:0, z:-ROOM+0.17, ry:0},
+  {fn:mountainPoster, x:-6, z:-ROOM+0.17, ry:0},
+  {fn:calendarPoster, x:-10.9, z:-6.5, ry:Math.PI/2},
+];
+for(const p of posterSpots){
+  const poster = posterMesh(p.fn);
+  poster.position.set(p.x, 2.1, p.z);
+  poster.rotation.y = p.ry;
+  scene.add(poster);
+}
+// small corkboard near the med station
+const cork = corkboardMesh();
+cork.position.set(-7.7,1.9,-10.85);
+scene.add(cork);
+
+// bookshelf with colorful books, near the med station
+function bookshelfMesh(){
+  const g = new THREE.Group();
+  const frame = rbox(0.9,1.5,0.3,0x6b4a2e,0.03,0.6);
+  frame.position.y = 0.75;
+  g.add(frame);
+  for(const shelfY of [0.3,0.75,1.2]){
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.82,0.04,0.26), stdMat(0x7a5736,0.5));
+    shelf.position.y = shelfY;
+    g.add(shelf);
+    const colors = [0xd62828,0xffb703,0x2a6b3a,0x457b9d,0x9a5e2c,0xe0a8c9];
+    let bx = -0.35;
+    const count = 4+Math.floor(Math.random()*2);
+    for(let i=0;i<count;i++){
+      const b = bookMesh(colors[Math.floor(Math.random()*colors.length)], bx, shelfY, 0);
+      g.add(b);
+      bx += 0.14;
+    }
+  }
+  return g;
+}
+const shelf = bookshelfMesh();
+shelf.position.set(-11.2,0,-6.2);
+shelf.rotation.y = Math.PI/2;
+scene.add(shelf);
+addCollider(-11.2,-6.2,0.5);
+
+// counter clutter near sink stations (soap + towel)
+function sinkClutter(x,z,ry){
+  const soap = soapDispenserMesh();
+  soap.position.set(x,0.9,z); scene.add(soap);
+  const towel = towelMesh();
+  towel.position.set(x+0.25,0.92,z);
+  towel.rotation.y = ry;
+  scene.add(towel);
+}
+sinkClutter(-7.6+0.5,10.5,0.3);
+sinkClutter(8.2-0.5,7.5,0.3);
+
+// cutting board / counter clutter near insulin countertop
+const cuttingBoard = cuttingBoardMesh();
+cuttingBoard.position.set(9.6,0.9,10.9);
+scene.add(cuttingBoard);
+
+// coat rack + shoe mat near the "door" at the EpiPen station
+const rack = coatRackMesh();
+rack.position.set(11.3,0,-7.5);
+scene.add(rack);
+addCollider(11.3,-7.5,0.35);
+const mat1 = shoeMatMesh();
+mat1.position.set(11.6,0,-8.3);
+scene.add(mat1);
+
+// a tiny rug under each of the four stations, for visual zoning
+scene.add((()=>{ const r = rugMesh(1.5, 0x6b8f71, 0x4a6b54); r.position.set(-9,0.005,-7.7); return r; })());
+scene.add((()=>{ const r = rugMesh(1.5, 0xd98e5a, 0xb5793f); r.position.set(9,0.005,-7.7); return r; })());
+scene.add((()=>{ const r = rugMesh(1.5, 0x8ecae6, 0x457b9d); r.position.set(-9,0.005,8.6); return r; })());
+scene.add((()=>{ const r = rugMesh(1.5, 0xffd166, 0xffb703); r.position.set(9,0.005,8.6); return r; })());
+
+// squirrel-themed easter egg: a cozy pet bed with an acorn toy near Chip's spawn
+const petBed = petBedMesh();
+petBed.position.set(1.4,0,3.3);
+scene.add(petBed);
+const acornLoose = acornMesh();
+acornLoose.scale.set(1.8,1.8,1.8);
+acornLoose.position.set(-1.2,0.03,3.1);
+scene.add(acornLoose);
 
 /* ================= CHIP CHILLBILL — squirrel x platypus companion ================= */
 function buildChip(){
@@ -416,7 +898,6 @@ function buildChip(){
   const billMat = stdMat(0x3c3c3c, 0.35, 0.1);
   const footMat = stdMat(0xffb703, 0.4, 0.05);
 
-  // ---- body ----
   const body = new THREE.Mesh(new THREE.SphereGeometry(0.3,20,20), fur);
   body.scale.set(1,1.25,0.95);
   body.position.y = 0.42;
@@ -428,20 +909,17 @@ function buildChip(){
   belly.position.set(0,0.4,0.22);
   g.add(belly);
 
-  // ---- head ----
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.22,20,20), fur);
   head.position.set(0,0.85,0.06);
   head.castShadow = true;
   g.add(head);
 
-  // platypus bill
   const bill = new THREE.Mesh(new THREE.SphereGeometry(0.15,16,10), billMat);
   bill.scale.set(1.25,0.3,0.85);
   bill.position.set(0,0.78,0.28);
   g.add(bill);
   g.userData.bill = bill;
 
-  // ears (perky, squirrel-ish)
   [[-0.15,1.02,0.0],[0.15,1.02,0.0]].forEach(p=>{
     const ear = new THREE.Mesh(new THREE.SphereGeometry(0.08,12,12), fur);
     ear.scale.set(0.7,1,0.4);
@@ -453,7 +931,6 @@ function buildChip(){
     g.add(inner);
   });
 
-  // eyes
   [[-0.08,0.88,0.22],[0.08,0.88,0.22]].forEach(p=>{
     const eyeWhite = new THREE.Mesh(new THREE.SphereGeometry(0.045,12,12), new THREE.MeshStandardMaterial({color:0xffffff}));
     eyeWhite.position.set(...p);
@@ -466,7 +943,6 @@ function buildChip(){
     g.add(shine);
   });
 
-  // ---- arms ----
   function makeArm(side){
     const armGroup = new THREE.Group();
     const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.055,0.22,4,8), fur);
@@ -483,7 +959,6 @@ function buildChip(){
   g.add(armL); g.add(armR);
   g.userData.armR = armR;
 
-  // ---- legs ----
   function makeLeg(side){
     const legGroup = new THREE.Group();
     const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.075,0.18,4,8), furDark);
@@ -498,7 +973,6 @@ function buildChip(){
   g.add(makeLeg(-1));
   g.add(makeLeg(1));
 
-  // ---- bushy tail (overlapping spheres curving up) ----
   const tailGroup = new THREE.Group();
   const tailSegs = 5;
   for(let i=0;i<tailSegs;i++){
@@ -556,21 +1030,25 @@ function pickNarratorVoice(){
   if(v) return v;
   return cachedVoices.find(v=>v.lang && v.lang.startsWith('en')) || null;
 }
-function chipSay(text, mood='happy'){
+let billAnim = null;
+function chipSay(text){
   speakerText.textContent = text;
   subtitleBox.style.display = 'block';
   clearTimeout(subtitleTimer);
   subtitleTimer = setTimeout(()=>subtitleBox.style.display='none', Math.max(2800, text.length*65));
   if(document.getElementById('voiceCheck').checked && 'speechSynthesis' in window){
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    const v = pickNarratorVoice();
-    if(v) u.voice = v;
-    u.pitch = 0.65; u.rate = 0.93;
-    speechSynthesis.speak(u);
+    try{
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      const v = pickNarratorVoice();
+      if(v) u.voice = v;
+      u.pitch = 0.65; u.rate = 0.93;
+      speechSynthesis.speak(u);
+    }catch(e){}
   }
   const bill = chip.userData.bill;
-  let t=0; const id=setInterval(()=>{ t++; bill.rotation.x = Math.sin(t)*0.2; if(t>8){clearInterval(id); bill.rotation.x=0;} },80);
+  clearInterval(billAnim);
+  let t=0; billAnim=setInterval(()=>{ t++; bill.rotation.x = Math.sin(t)*0.2; if(t>8){clearInterval(billAnim); bill.rotation.x=0;} },80);
 }
 function beep(freq=440, dur=0.15, type='sine'){
   try{
@@ -581,6 +1059,31 @@ function beep(freq=440, dur=0.15, type='sine'){
     g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+dur);
     o.start(); o.stop(ctx.currentTime+dur);
   }catch(e){}
+}
+
+/* ================= MODAL HELPERS ================= */
+function openModal(id){
+  document.getElementById(id).classList.add('show');   // add class FIRST so the unlock handler sees a modal
+  hideBlocker();
+  for(const k in keys) keys[k] = false;
+  if(controls.isLocked) controls.unlock();
+  // Randomize which side each option sits on, so the "right" choice can't just be
+  // memorized by button position across playthroughs.
+  document.querySelectorAll('#'+id+' .choiceGroup').forEach(group=>{
+    const kids = Array.from(group.children);
+    if(kids.length>1 && Math.random()<0.5){ group.appendChild(kids[0]); }
+  });
+}
+window.closeModal = function(id){
+  document.getElementById(id).classList.remove('show');
+  // Defer + re-check: if another modal opens right away we must NOT grab the pointer.
+  setTimeout(()=>{ if(!anyModalOpen() && !controls.isLocked) controls.lock(); }, 40);
+};
+function openSuccess(title, text){
+  document.getElementById('successTitle').textContent = title;
+  document.getElementById('successText').textContent = text;
+  openModal('modal-success');
+  beep(880,0.2); setTimeout(()=>beep(1320,0.25),150);
 }
 
 /* ================= HEALTH SYSTEM ================= */
@@ -878,537 +1381,4 @@ mannArm.position.set(piccCenter.x+2.3,1.0,piccCenter.z-0.5);
 scene.add(mannArm);
 hotspot('piccCap', new THREE.Vector3(piccCenter.x+2.5,0.94,piccCenter.z-0.44), 0xffb703, 'PICC Line Cap', 0.18);
 
-/* ================= STATION 4: INSULIN (front-right corner) ================= */
-const insCenter = new THREE.Vector3(9,0,9);
-const fridge3D = fridgeMesh();
-fridge3D.position.set(insCenter.x+2.3,0,insCenter.z);
-scene.add(fridge3D);
-scene.add((()=>{ const t = rbox(2.0,0.9,1.0,0xb97a4d,0.08,0.7); t.position.set(insCenter.x,0.45,insCenter.z+1.5); return t; })());
-
-const gluco3D = glucometerMesh();
-gluco3D.position.set(insCenter.x-0.5,0.95,insCenter.z+1.4);
-scene.add(gluco3D);
-hotspot('glucometer', new THREE.Vector3(insCenter.x-0.5,0.98,insCenter.z+1.4), 0x457b9d, 'Glucometer', 0.2);
-
-const vial3D = insulinVialMesh();
-vial3D.position.set(insCenter.x+0.45,0.95,insCenter.z+1.4);
-scene.add(vial3D);
-const syringe3D = syringeMesh();
-syringe3D.position.set(insCenter.x+0.65,0.95,insCenter.z+1.3);
-scene.add(syringe3D);
-hotspot('insulinVial', new THREE.Vector3(insCenter.x+0.55,0.95,insCenter.z+1.35), 0xdddddd, 'Insulin Vial & Syringe', 0.22);
-
-const juice3D = juiceBoxMesh();
-juice3D.position.set(insCenter.x+2.0,1.0,insCenter.z);
-scene.add(juice3D);
-hotspot('juiceBox', new THREE.Vector3(insCenter.x+2.0,1.0,insCenter.z), 0xffb703, 'Juice Box', 0.18);
-
-const sharps3D = sharpsBinMesh();
-sharps3D.position.set(insCenter.x-1.6,0,insCenter.z+1.9);
-scene.add(sharps3D);
-hotspot('sharps', new THREE.Vector3(insCenter.x-1.6,0.4,insCenter.z+1.9), 0xd62828, 'Sharps Container', 0.25);
-
-const trash3D = new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.25,0.5,14), stdMat(0x555555,0.6));
-trash3D.position.set(insCenter.x-2.4,0.25,insCenter.z+1.9);
-scene.add(trash3D);
-hotspot('trashDecoy', new THREE.Vector3(insCenter.x-2.4,0.4,insCenter.z+1.9), 0x555555, 'Trash Can', 0.2);
-
-const insSink = sinkMesh();
-insSink.position.set(insCenter.x-0.8,0,insCenter.z-1.5);
-scene.add(insSink);
-hotspot('sinkIns', new THREE.Vector3(insCenter.x-0.8,1.1,insCenter.z-1.5), 0x66ccff, 'Sink — Wash Hands', 0.3);
-
-/* ================= MOVEMENT ================= */
-const keys = {};
-document.addEventListener('keydown', e=>{keys[e.code]=true; if(e.code==='KeyE') tryInteract();});
-document.addEventListener('keyup', e=>keys[e.code]=false);
-const velocity = new THREE.Vector3();
-
-function updateMovement(dt){
-  if(!controls.isLocked) return;
-  const speed = 4.2;
-  velocity.set(0,0,0);
-  const dir = new THREE.Vector3();
-  camera.getWorldDirection(dir); dir.y=0; dir.normalize();
-  const right = new THREE.Vector3().crossVectors(dir, camera.up).normalize();
-  if(keys['KeyW']) velocity.add(dir);
-  if(keys['KeyS']) velocity.sub(dir);
-  if(keys['KeyD']) velocity.add(right);
-  if(keys['KeyA']) velocity.sub(right);
-  if(velocity.lengthSq()>0){
-    velocity.normalize().multiplyScalar(speed*dt);
-    camera.position.add(velocity);
-  }
-  const lim = ROOM-0.6;
-  camera.position.x = Math.max(-lim, Math.min(lim, camera.position.x));
-  camera.position.z = Math.max(-lim, Math.min(lim, camera.position.z));
-  camera.position.y = 1.65;
-}
-
-/* ================= RAYCAST INTERACTION ================= */
-const raycaster = new THREE.Raycaster();
-const tooltip = document.getElementById('tooltip');
-const crosshair = document.getElementById('crosshair');
-let hovered = null;
-function updateHover(){
-  if(!controls.isLocked){ hovered=null; tooltip.style.display='none'; crosshair.classList.remove('active'); return; }
-  const dir = new THREE.Vector3();
-  camera.getWorldDirection(dir);
-  raycaster.set(camera.position, dir);
-  const hits = raycaster.intersectObjects(hotspotMeshes, false);
-  if(hits.length && hits[0].distance < 3.6){
-    hovered = hits[0].object;
-    tooltip.textContent = '[E] ' + hotspotData[hovered.userData.id].label;
-    tooltip.style.display='block';
-    crosshair.classList.add('active');
-  } else {
-    hovered = null; tooltip.style.display='none'; crosshair.classList.remove('active');
-  }
-}
-function tryInteract(){
-  if(!hovered || !controls.isLocked) return;
-  route(hovered.userData.id);
-}
-
-/* ================= MODAL HELPERS ================= */
-function openModal(id){ document.getElementById(id).classList.add('show'); controls.unlock(); }
-window.closeModal = function(id){ document.getElementById(id).classList.remove('show'); controls.lock(); };
-function openSuccess(title, text){
-  document.getElementById('successTitle').textContent = title;
-  document.getElementById('successText').textContent = text;
-  openModal('modal-success');
-  beep(880,0.2); setTimeout(()=>beep(1320,0.25),150);
-}
-
-/* ================= STATE ================= */
-const states = {
-  med:{labelRead:false, stored:false, clockSet:false},
-  epi:{reacted:false, done:false},
-  picc:{handsWashed:false, bagChecked:false, spiked:false, hung:false, primed:false, connected:false, monitored:false},
-  insulin:{handsWashed:false, glucose:null, decision:null, dosed:false, disposed:false}
-};
-const stationDefs = {
-  med:{name:'💊 Medication Storage & Timing', center:medCenter, steps:[
-    {key:'labelRead', text:'Read the medication label'},
-    {key:'stored', text:'Store it safely'},
-    {key:'clockSet', text:'Set the next dose time'},
-  ]},
-  epi:{name:'💉 EpiPen Emergency', center:epiCenter, steps:[
-    {key:'reacted', text:'Allergic reaction triggered'},
-    {key:'done', text:'Use EpiPen & go to hospital'},
-  ]},
-  picc:{name:'🧪 PICC Line & Nutrient Bag', center:piccCenter, steps:[
-    {key:'handsWashed', text:'Wash hands'},
-    {key:'bagChecked', text:'Inspect nutrient bag'},
-    {key:'spiked', text:'Spike the bag sterilely'},
-    {key:'hung', text:'Hang bag on IV pole'},
-    {key:'primed', text:'Prime tubing (no air)'},
-    {key:'connected', text:'Clean & connect to PICC cap'},
-    {key:'monitored', text:'Monitor insertion site'},
-  ]},
-  insulin:{name:'🩸 Insulin & Blood Sugar', center:insCenter, steps:[
-    {key:'handsWashed', text:'Wash hands'},
-    {key:'glucose', text:'Test blood sugar'},
-    {key:'dosed', text:'Respond correctly (sugar or insulin)'},
-    {key:'disposed', text:'Dispose of needle safely'},
-  ]}
-};
-
-function saveProgress(){
-  const done = {};
-  for(const k in stationDefs){
-    done[k] = stationDefs[k].steps.every(s=>!!states[k][s.key] || (k==='insulin'&&s.key==='glucose'&&states[k].glucose!==null));
-  }
-  try{ localStorage.setItem('homecarehero_progress', JSON.stringify(done)); }catch(e){}
-  buildTeleportMenu(done);
-}
-function buildTeleportMenu(doneOverride){
-  let done = doneOverride;
-  if(!done){
-    try{ done = JSON.parse(localStorage.getItem('homecarehero_progress')||'{}'); }catch(e){ done = {}; }
-  }
-  const menu = document.getElementById('teleportMenu');
-  menu.innerHTML='';
-  for(const k in stationDefs){
-    const b = document.createElement('button');
-    b.textContent = (done[k]?'✅ ':'') + stationDefs[k].name;
-    if(done[k]) b.classList.add('complete');
-    b.onclick = ()=>{ camera.position.set(stationDefs[k].center.x*0.5, 1.65, stationDefs[k].center.z*0.5+2); controls.lock(); };
-    menu.appendChild(b);
-  }
-}
-buildTeleportMenu();
-
-function renderChecklist(){
-  let nearest=null, best=99;
-  for(const k in stationDefs){
-    const d = camera.position.distanceTo(new THREE.Vector3(stationDefs[k].center.x,1.65,stationDefs[k].center.z));
-    if(d<best){best=d; nearest=k;}
-  }
-  const box = document.getElementById('checklist');
-  if(best>13){ box.innerHTML='<h3>Walk to a glowing station...</h3><ul></ul>'; return; }
-  const def = stationDefs[nearest];
-  let html = `<h3>${def.name}</h3><ul>`;
-  def.steps.forEach(s=>{
-    const done = nearest==='insulin'&&s.key==='glucose' ? states.insulin.glucose!==null : !!states[nearest][s.key];
-    html += `<li class="${done?'done':''}">${done?'✔':'○'} ${s.text}</li>`;
-  });
-  html += '</ul>';
-  box.innerHTML = html;
-}
-
-/* ================= ROUTER ================= */
-function route(id){
-  switch(id){
-    case 'pillBottle': openModal('modal-label');
-      document.getElementById('labelText').textContent =
-        'Oxycodone 5mg — Take every 6 hours. Store in a cool, dry, locked place out of reach of children and pets.';
-      break;
-    case 'cabinet':
-      if(!states.med.labelRead){ chipSay("Whoa, check the label first before you put it away!"); return; }
-      openModal('modal-store'); break;
-    case 'counterDecoy':
-      wrongAction(20);
-      chipSay("Leaving opioids out on the counter is risky — curious kids or pets could get into them! Let's lock it up instead.");
-      break;
-    case 'wallClock':
-      if(!states.med.stored){ chipSay("Let's get it safely stored first, then we'll set the timer!"); return; }
-      openModal('modal-clock');
-      document.getElementById('rxText').textContent = 'Prescription: every 6 hours. Last dose logged at 2:00 PM. Set the clock to the next correct dose.';
-      resetClockUI();
-      break;
-
-    case 'snack':
-      if(states.epi.reacted) return;
-      states.epi.reacted = true;
-      document.getElementById('reactionVignette').style.display='block';
-      chipSay("Uh oh! That had peanuts in it — your lips are swelling! This is an allergic emergency — grab the EpiPen, FAST!");
-      beep(220,0.3);
-      saveProgress();
-      break;
-    case 'epiCase':
-      if(!states.epi.reacted){ chipSay("Everything looks okay for now — no need for the EpiPen yet!"); return; }
-      openModal('modal-epipen');
-      document.getElementById('epiThighStep').style.display='none';
-      document.getElementById('epiCapBtn').style.display='inline-block';
-      document.getElementById('epiHoldBar').style.width='0%';
-      break;
-    case 'door':
-      if(!states.epi.done){ chipSay("Not yet — use the EpiPen first if you're having a reaction!"); return; }
-      document.getElementById('reactionVignette').style.display='none';
-      openSuccess('🏆 You called 911!', "Even if you feel better, ALWAYS go to the hospital after using an EpiPen — the reaction can come back. Amazing work!");
-      saveProgress();
-      break;
-
-    case 'sinkPicc': case 'sinkIns':
-      chipSay("Scrub those hands! 20 full seconds, nice and soapy.");
-      if(id==='sinkPicc') states.picc.handsWashed=true; else states.insulin.handsWashed=true;
-      saveProgress();
-      break;
-    case 'nutrientBag':
-      if(!states.picc.handsWashed){ chipSay("Hands first, please! Clean technique matters a ton with PICC lines."); return; }
-      openModal('modal-bag'); break;
-    case 'ivHook':
-      if(!states.picc.bagChecked){ chipSay("Let's double-check that bag before we hang it up!"); return; }
-      states.picc.hung = true; bag3D.visible = true; chipSay("Hung above heart level — gravity does the rest. Nice!"); saveProgress(); break;
-    case 'tubingSpike':
-      if(!states.picc.hung){ chipSay("Hang the bag first, then we'll spike it!"); return; }
-      openModal('modal-spike'); break;
-    case 'piccCap':
-      if(!states.picc.spiked){ chipSay("We need to spike and prime the bag before connecting!"); return; }
-      if(!states.picc.primed){ openModal('modal-prime'); document.getElementById('primeBar').style.width='0%'; return; }
-      openModal('modal-cleanconnect');
-      document.getElementById('scrubBar').style.width='0%';
-      document.getElementById('connectBtn').style.display='none';
-      break;
-
-    case 'glucometer':
-      if(!states.insulin.handsWashed){ chipSay("Wash up first — clean hands, cleaner reading!"); return; }
-      openModal('modal-glucometer');
-      document.getElementById('glucoseResult').textContent = 'Press the button to prick your finger and test.';
-      document.getElementById('glucoseContinue').style.display='none';
-      break;
-    case 'insulinVial':
-      if(states.insulin.glucose===null){ chipSay("Test your blood sugar before drawing up any insulin!"); return; }
-      if(states.insulin.decision==='low'){ chipSay("Your sugar is LOW — insulin would make this dangerous. Drink juice first!"); return; }
-      openSyringeModal();
-      break;
-    case 'juiceBox':
-      if(states.insulin.decision!=='low'){ chipSay("No need for juice right now — your sugar isn't low!"); return; }
-      states.insulin.dosed = true;
-      chipSay("Perfect — fast sugar for low blood sugar! Recheck in 15 minutes to be sure it's back in range.");
-      saveProgress();
-      break;
-    case 'sharps': case 'trashDecoy':
-      if(!states.insulin.dosed){ chipSay("Nothing to dispose of yet!"); return; }
-      insulinFns.dispose(id==='sharps');
-      break;
-  }
-}
-
-/* ================= MEDICATION LOGIC ================= */
-let targetHour = 20, targetMinute = 0;
-let curHour = 8, curMinute = 0;
-function resetClockUI(){ curHour=8; curMinute=0; updateClockHands(); }
-function updateClockHands(){
-  document.getElementById('hourHand').style.transform = `rotate(${(curHour%12)*30 + curMinute*0.5}deg)`;
-  document.getElementById('minuteHand').style.transform = `rotate(${curMinute*6}deg)`;
-  document.getElementById('digitalReadout').textContent =
-    String(curHour).padStart(2,'0')+':'+String(curMinute).padStart(2,'0');
-  hourHand3D.rotation.z = -((curHour%12)*30 + curMinute*0.5)*Math.PI/180;
-}
-function setupClockDrag(){
-  const face = document.getElementById('clockFace');
-  let dragging = null;
-  function angleFromEvent(e){
-    const r = face.getBoundingClientRect();
-    const cx = r.left + r.width/2, cy = r.top + r.height/2;
-    const dx = e.clientX - cx, dy = e.clientY - cy;
-    let deg = Math.atan2(dx,-dy) * 180/Math.PI;
-    if(deg<0) deg += 360;
-    return deg;
-  }
-  document.getElementById('hourHand').addEventListener('mousedown', ()=>dragging='hour');
-  document.getElementById('minuteHand').addEventListener('mousedown', ()=>dragging='minute');
-  document.addEventListener('mousemove', e=>{
-    if(!dragging) return;
-    const deg = angleFromEvent(e);
-    if(dragging==='hour'){ curHour = Math.floor(deg/30)%12; if(curHour===0) curHour=12; }
-    else { curMinute = Math.round(deg/6)%60; curMinute = Math.round(curMinute/5)*5%60; }
-    updateClockHands();
-  });
-  document.addEventListener('mouseup', ()=>dragging=null);
-}
-setupClockDrag();
-
-const medFns = {
-  labelDone(){ states.med.labelRead = true; saveProgress(); },
-  storeChoice(correct){
-    closeModal('modal-store');
-    if(correct){ states.med.stored = true; chipSay("Yes! Cool, dry, locked, and out of reach. That's exactly right."); }
-    else { wrongAction(20); chipSay("Let's not risk it — opioids need to be locked away safely. Try the cabinet instead!"); }
-    saveProgress();
-  },
-  confirmClock(){
-    let h24 = curHour===12?12:curHour+12;
-    const totalMinutes = h24*60+curMinute;
-    const targetTotal = targetHour*60+targetMinute;
-    const diff = Math.abs(totalMinutes-targetTotal);
-    if(diff<=15){
-      states.med.clockSet = true;
-      closeModal('modal-clock');
-      openSuccess('⏰ Perfect Timing!', "You set it to 8:00 PM — exactly 6 hours after the 2:00 PM dose. Spacing doses correctly prevents dangerous overlap!");
-    } else {
-      wrongAction(5);
-      chipSay("Not quite — the prescription says every 6 hours from 2:00 PM. Try moving the hands again!");
-    }
-    saveProgress();
-  }
-};
-window.medFns = medFns;
-
-/* ================= EPIPEN LOGIC ================= */
-let epiHoldInterval, epiHoldProgress=0;
-const epiFns = {
-  removeCap(){
-    document.getElementById('epiCapBtn').style.display='none';
-    document.getElementById('epiThighStep').style.display='block';
-    chipSay("Cap's off! Now press FIRMLY into the outer thigh — even through clothes is fine!");
-  },
-  startInnerArm(){ wrongAction(15); chipSay("Not the arm! The outer thigh is the right spot — big muscle, fast absorption."); },
-  startHold(){
-    epiHoldProgress = 0;
-    document.getElementById('epiHoldBar').style.width='0%';
-    epiHoldInterval = setInterval(()=>{
-      epiHoldProgress += 100/30;
-      document.getElementById('epiHoldBar').style.width = Math.min(100,epiHoldProgress)+'%';
-      if(epiHoldProgress>=100){
-        clearInterval(epiHoldInterval);
-        states.epi.done = true;
-        closeModal('modal-epipen');
-        chipSay("Held for 3 seconds — great job! Now massage the spot for 10 seconds and get to the hospital!");
-        saveProgress();
-      }
-    }, 100);
-  },
-  stopHold(){ clearInterval(epiHoldInterval); if(!states.epi.done){ document.getElementById('epiHoldBar').style.width='0%'; } }
-};
-window.epiFns = epiFns;
-
-/* ================= PICC LOGIC ================= */
-let primeProgress=0, scrubProgress=0, scrubInterval;
-const piccFns = {
-  bagChoice(correct){
-    closeModal('modal-bag');
-    if(correct){ states.picc.bagChecked=true; chipSay("Looks good — clear, in-date, no particles. Ready to hang!"); }
-    else { wrongAction(20); chipSay("If a bag looks cloudy or is expired, never use it — always get a fresh one!"); }
-    saveProgress();
-  },
-  spike(correct){
-    closeModal('modal-spike');
-    if(correct){ states.picc.spiked=true; chipSay("Nice sterile technique — never touch that tip, it keeps germs out!"); }
-    else { wrongAction(25); chipSay("Careful! Touching the sterile tip can introduce bacteria right into the bloodstream. Let's be extra careful."); }
-    saveProgress();
-  },
-  flick(){
-    primeProgress += 20;
-    document.getElementById('primeBar').style.width = Math.min(100,primeProgress)+'%';
-    if(primeProgress>=100){
-      states.picc.primed = true;
-      chipSay("Bubble's gone — tubing's primed! On to cleaning the cap.");
-      setTimeout(()=>closeModal('modal-prime'),600);
-      saveProgress();
-    }
-  },
-  startScrub(){
-    scrubProgress = scrubProgress||0;
-    scrubInterval = setInterval(()=>{
-      scrubProgress += 100/15;
-      document.getElementById('scrubBar').style.width = Math.min(100,scrubProgress)+'%';
-      if(scrubProgress>=100){
-        clearInterval(scrubInterval);
-        document.getElementById('connectBtn').style.display='inline-block';
-        chipSay("Fully scrubbed — that's how we stop infections before they start!");
-      }
-    },100);
-  },
-  stopScrub(){ clearInterval(scrubInterval); },
-  connect(){
-    states.picc.connected = true;
-    closeModal('modal-cleanconnect');
-    chipSay("Connected and pump running! Last step — keep an eye on the insertion site.");
-    saveProgress();
-    setTimeout(()=>openModal('modal-monitor'), 400);
-  },
-  monitor(correct){
-    closeModal('modal-monitor');
-    if(correct){
-      states.picc.monitored = true;
-      openSuccess('🏆 PICC Line Secured!', "You checked for redness, warmth, and swelling. A clean, calm site means no infection — great monitoring habits!");
-    } else {
-      wrongAction(25);
-      chipSay("Redness and warmth can mean infection — that should be reported to your care team right away, never ignored!");
-    }
-    saveProgress();
-  }
-};
-window.piccFns = piccFns;
-
-/* ================= INSULIN LOGIC ================= */
-const insulinFns = {
-  testGlucose(){
-    const val = Math.floor(Math.random()*240)+50;
-    states.insulin.glucose = val;
-    document.getElementById('glucoseResult').textContent = `Your reading: ${val} mg/dL`;
-    document.getElementById('glucoseContinue').style.display='inline-block';
-    saveProgress();
-  },
-  afterReading(){
-    closeModal('modal-glucometer');
-    const v = states.insulin.glucose;
-    if(v < 70){
-      states.insulin.decision = 'low';
-      chipSay("That's LOW blood sugar — that's urgent! We treat this completely differently.");
-      openModal('modal-lowsugar');
-    } else {
-      states.insulin.decision = (v>180) ? 'high' : 'normal';
-      chipSay(v>180 ? "That's high — let's calculate a correction dose." : "That's in a healthy range — just log it, but let's still check your mealtime dose.");
-    }
-  },
-  lowChoice(correct){
-    closeModal('modal-lowsugar');
-    if(correct) chipSay("Exactly right — grab that juice box over by the fridge!");
-    else { wrongAction(25); chipSay("No no no — insulin when you're already low could be seriously dangerous. We need sugar, not insulin!"); }
-  },
-  confirmUnits(){
-    const slider = document.getElementById('unitSlider');
-    const chosen = parseInt(slider.value);
-    const v = states.insulin.glucose;
-    const correction = v>250 ? 4 : v>180 ? 2 : 0;
-    const correct = 4 + correction;
-    closeModal('modal-syringe');
-    if(Math.abs(chosen-correct)<=1){
-      chipSay(`Nice math — ${correct} units total (4 baseline + correction). Let's remove air bubbles and inject.`);
-      openModal('modal-inject');
-    } else {
-      wrongAction(10);
-      chipSay(`Not quite — baseline 4 units plus correction for ${v} mg/dL should be ${correct} units. Try the slider again!`);
-      openSyringeModal();
-    }
-  },
-  injectSite(correct){
-    closeModal('modal-inject');
-    if(correct){
-      chipSay("Perfect spot — pinched abdomen fat, 90-degree angle. Nice and steady.");
-      states.insulin.dosed = true;
-      openModal('modal-dispose');
-    } else {
-      wrongAction(15);
-      chipSay("Never aim near a visible vein — that can send insulin straight into the bloodstream too fast. Let's use the abdomen.");
-      openModal('modal-inject');
-    }
-    saveProgress();
-  },
-  dispose(correct){
-    document.getElementById('modal-dispose').classList.remove('show');
-    if(correct){
-      states.insulin.disposed = true;
-      controls.lock();
-      openSuccess('🏆 Insulin Managed!', "Sharps container, every time — regular trash can hurt someone else. You handled this perfectly from testing to disposal!");
-    } else {
-      wrongAction(20);
-      chipSay("Needles always go in a sharps container — never regular trash, it can hurt someone else!");
-      controls.lock();
-    }
-    saveProgress();
-  }
-};
-window.insulinFns = insulinFns;
-
-function openSyringeModal(){
-  const v = states.insulin.glucose;
-  const correction = v>250 ? 4 : v>180 ? 2 : 0;
-  document.getElementById('doseChartText').innerHTML =
-    `Blood sugar: <b>${v} mg/dL</b><br>Baseline mealtime dose: 4 units<br>` +
-    `Sliding scale: 181-250 = +2 units, 250+ = +4 units<br>Drag the slider to the correct total dose.`;
-  document.getElementById('unitSlider').value = 0;
-  document.getElementById('unitLabel').textContent = '0 units';
-  document.getElementById('syringeFill').style.width = '0%';
-  openModal('modal-syringe');
-}
-document.getElementById('unitSlider')?.addEventListener('input', e=>{
-  document.getElementById('unitLabel').textContent = e.target.value + ' units';
-  document.getElementById('syringeFill').style.width = (e.target.value/20*100)+'%';
-});
-
-/* ================= RESIZE & LOOP ================= */
-window.addEventListener('resize', ()=>{
-  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-});
-
-let last = performance.now();
-function animate(){
-  requestAnimationFrame(animate);
-  const now = performance.now();
-  const dt = Math.min(0.05,(now-last)/1000);
-  last = now;
-  updateMovement(dt);
-  updateHover();
-  updateChip(dt);
-  renderChecklist();
-  const t = now/500;
-  for(const id in hotspotData){
-    const s = hotspotData[id].sparkle;
-    s.scale.setScalar(1 + Math.sin(t+s.position.x)*0.3);
-  }
-  renderer.render(scene, camera);
-}
-animate();
-
-controls.addEventListener('lock', ()=>{
-  if(!window._greeted){ window._greeted = true; setTimeout(()=>chipSay("Hiya! I'm Chip! Walk up to any glowing sparkle and press E — let's learn to handle this stuff safely!"), 500); }
-});
-</script>
-</body>
-</html>
+/* ================= STATION 4: INSULIN (front-right corner
