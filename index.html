@@ -51,6 +51,11 @@
   #voiceToggle{position:absolute;bottom:16px;right:16px;pointer-events:all;color:#fff;font-size:12px;
     background:rgba(10,15,30,0.7);padding:6px 10px;border-radius:8px;}
 
+  #hintBtn{position:absolute;bottom:16px;left:16px;pointer-events:all;background:#ffb703;color:#1b2740;
+    border:none;padding:10px 16px;border-radius:10px;cursor:pointer;font-weight:bold;font-size:13px;
+    box-shadow:0 2px 8px rgba(0,0,0,0.4);}
+  #hintBtn:hover{background:#ffd166;}
+
   #damageFlash{position:absolute;inset:0;pointer-events:none;z-index:25;background:rgba(214,40,40,0.0);
     transition:background .15s;}
 
@@ -94,7 +99,7 @@
     <p>Learn to safely handle at-home medical care — meds, EpiPens, PICC lines, and insulin — with your buddy <b>Chip Chillbill</b>!</p>
     <button id="startBtn">Start Training</button>
     <div class="controls">
-      <b>WASD</b> move &nbsp; <b>Mouse</b> look &nbsp; <b>E</b> interact &nbsp; <b>Esc</b> pause<br>
+      <b>WASD</b> move &nbsp; <b>Mouse</b> look &nbsp; <b>E</b> interact &nbsp; <b>H</b> ask Chip for a hint &nbsp; <b>Esc</b> pause<br>
       Walk up to any glowing station and press E. Stations are independent — any order! <br>
       Mistakes cost health. Keep calm, read carefully, and think before you choose.
     </div>
@@ -112,6 +117,7 @@
   <div id="subtitleBox"><b id="speakerName">Chip:</b> <span id="speakerText"></span></div>
 </div>
 <div id="teleportMenu"></div>
+<button id="hintBtn">🐿️ Ask Chip for a Hint [H]</button>
 <div id="voiceToggle"><label><input type="checkbox" id="voiceCheck" checked> 🔊 Chip's Voice</label></div>
 <div id="reactionVignette"></div>
 <div id="damageFlash"></div>
@@ -329,13 +335,7 @@ const pendantLight = new THREE.PointLight(0xffe2a8, 0.5, 14);
 pendantLight.position.set(0,4.4,0);
 scene.add(pendantLight);
 
-/* ================= POINTER LOCK / MODAL MANAGEMENT =================
-   FIX: the old code re-locked the pointer inside closeModal() and unlocked it in openModal()
-   with no coordination. When one modal closed and another opened right away (or a lock request
-   was still pending), the lock/unlock events raced: either the pause "start menu" appeared on
-   top of the modal, or the pointer got locked while a modal was open so nothing was clickable.
-   Now: the start/pause screen is shown ONLY when no modal is open, a lock that lands while a
-   modal is open is immediately released, and re-locking is deferred and re-checked.            */
+/* ================= POINTER LOCK / MODAL MANAGEMENT ================= */
 const controls = new PointerLockControls(camera, document.body);
 const blocker = document.getElementById('blocker');
 const startBtn = document.getElementById('startBtn');
@@ -347,19 +347,18 @@ function hideBlocker(){ blocker.style.display = 'none'; }
 
 startBtn.addEventListener('click', ()=>controls.lock());
 controls.addEventListener('lock', ()=>{
-  if(anyModalOpen()){ controls.unlock(); return; }   // a modal opened while the lock request was pending
+  if(anyModalOpen()){ controls.unlock(); return; }
   hideBlocker();
   startBtn.textContent = 'Resume Training';
 });
 controls.addEventListener('unlock', ()=>{
   for(const k in keys) keys[k] = false;
-  if(anyModalOpen()) return;                          // unlocked on purpose to use a modal
-  showBlocker();                                      // otherwise the player paused with Esc
+  if(anyModalOpen()) return;
+  showBlocker();
 });
 document.addEventListener('pointerlockerror', ()=>{
   if(!anyModalOpen() && !controls.isLocked) showBlocker();
 });
-// Safety net: if the pointer is free, nothing is open and the pause screen is hidden, a click re-locks.
 document.addEventListener('click', ()=>{
   if(!controls.isLocked && !anyModalOpen() && blocker.style.display === 'none') controls.lock();
 });
@@ -385,8 +384,6 @@ function canvasTexture(draw, w=256,h=128){
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
-/* Labels above objects: render onto a bigger, higher-res canvas and auto-shrink the
-   font until the text actually fits with margin, so it stays readable at any length. */
 function makeSignSprite(text, scale=1){
   const w=320, h=130;
   const tex = canvasTexture((ctx,cw,ch)=>{
@@ -396,7 +393,7 @@ function makeSignSprite(text, scale=1){
     roundRect(ctx,3,3,cw-6,ch-6,20); ctx.stroke();
     ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#ffd166';
     let fontSize = 34;
-    let font = `bold %%MATHBLOCK0%%{fontSize}px Arial`;
+    ctx.font = `bold %%MATHBLOCK0%%{fontSize}px Arial`;
     }
     ctx.fillText(text, cw/2, ch/2);
   }, w, h);
@@ -412,10 +409,7 @@ function roundRect(ctx,x,y,w,h,r){
   ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
 }
 
-/* ===== hotspot registry (invisible raycast targets + glowing sparkle indicator) =====
-   Hitboxes are now larger (radius roughly doubled vs. before) and the raycast hit
-   distance is more forgiving, so stations are much easier to target from a normal
-   standing distance without needing pixel-perfect aim.                              */
+/* ===== hotspot registry — hitboxes enlarged so stations are easy to target ===== */
 const hotspotMeshes = [];
 const hotspotData = {};
 function hotspot(id, pos, color, label, radius=0.4){
@@ -439,7 +433,6 @@ function hotspot(id, pos, color, label, radius=0.4){
   return proxy;
 }
 
-/* ===== simple furniture footprints, used to keep Chip's wandering from clipping through props ===== */
 const colliders = [];
 function addCollider(x,z,r){ colliders.push({x,z,r}); }
 
@@ -466,14 +459,11 @@ wall(ROOM*2,5,0,2.5,-ROOM, 0, 0xe8d9b8);
 wall(ROOM*2,5,0,2.5,ROOM, 0, 0xe8d9b8);
 wall(ROOM*2,5,-ROOM,2.5,0,Math.PI/2, 0xf0e3c6);
 wall(ROOM*2,5,ROOM,2.5,0,Math.PI/2, 0xf0e3c6);
-// baseboards (all four walls)
 for(const z of [-ROOM,ROOM]){ box(ROOM*2,0.25,0.35,0,0.12,z===-ROOM?-ROOM+0.15:ROOM-0.15,0xffffff); }
 for(const x of [-ROOM,ROOM]){ box(0.35,0.25,ROOM*2,x===-ROOM?-ROOM+0.15:ROOM-0.15,0.12,0,0xffffff); }
-// ceiling, closing the room off
 const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(ROOM*2, ROOM*2), stdMat(0xf7f1e3,0.95));
 ceiling.rotation.x = Math.PI/2; ceiling.position.y = 5; ceiling.receiveShadow = true;
 scene.add(ceiling);
-// ceiling beams for a bit of texture overhead
 for(let i=-1;i<=1;i++){ box(ROOM*2,0.12,0.18, 0,4.9,i*6, 0xd8c7a0); }
 
 /* ================= DECOR / SCENERY HELPERS ================= */
@@ -870,6 +860,126 @@ acornLoose.scale.set(1.8,1.8,1.8);
 acornLoose.position.set(-1.2,0.03,3.1);
 scene.add(acornLoose);
 
+/* ================= HANDS (first-person, performing each interaction) ================= */
+function buildHand(side){
+  const g = new THREE.Group();
+  const skin = stdMat(0xf1c27d,0.55,0.02);
+  const sleeve = stdMat(0x3a4a6b,0.7,0.02);
+  const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.055,0.3,4,8), sleeve);
+  forearm.rotation.z = Math.PI/2;
+  g.add(forearm);
+  const wrist = new THREE.Mesh(new THREE.CapsuleGeometry(0.045,0.05,4,8), skin);
+  wrist.rotation.z = Math.PI/2; wrist.position.x = side*0.22;
+  g.add(wrist);
+  const palm = new THREE.Mesh(new THREE.SphereGeometry(0.055,12,10), skin);
+  palm.scale.set(1,0.7,1.3);
+  palm.position.x = side*0.3;
+  g.add(palm);
+  for(let i=0;i<4;i++){
+    const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.014,0.08,4,6), skin);
+    finger.rotation.z = Math.PI/2;
+    finger.position.set(side*0.37, 0.018-i*0.012, -0.045+i*0.03);
+    g.add(finger);
+  }
+  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.015,0.06,4,6), skin);
+  thumb.rotation.x = Math.PI/2.6;
+  thumb.position.set(side*0.31, -0.02, -0.07);
+  g.add(thumb);
+  g.userData.side = side;
+  return g;
+}
+const handL = buildHand(-1);
+const handR = buildHand(1);
+handL.position.set(-0.28,-0.32,-0.5);
+handR.position.set(0.28,-0.32,-0.5);
+handL.visible = false; handR.visible = false;
+camera.add(handL); camera.add(handR);
+scene.add(camera);
+
+const handsFns = {
+  _t: 0, _active:false, _mode:null,
+  show(mode){
+    this._active = true; this._mode = mode;
+    handL.visible = true; handR.visible = true;
+  },
+  hide(){
+    this._active = false; this._mode = null;
+    handL.position.set(-0.28,-0.32,-0.5); handL.rotation.set(0,0,0);
+    handR.position.set(0.28,-0.32,-0.5); handR.rotation.set(0,0,0);
+    handL.visible = false; handR.visible = false;
+  },
+  update(dt){
+    if(!this._active) return;
+    this._t += dt;
+    const t = this._t;
+    switch(this._mode){
+      case 'readLabel':
+        handR.position.set(0.1+Math.sin(t*1.5)*0.03,-0.22,-0.42);
+        handR.rotation.z = -0.3;
+        handL.position.set(-0.12,-0.24,-0.45);
+        break;
+      case 'store':
+        handR.position.set(0.05,-0.18+Math.sin(t*3)*0.02,-0.4);
+        handL.position.set(-0.18,-0.3,-0.48);
+        break;
+      case 'clock':
+        handR.position.set(0.08+Math.sin(t*2)*0.05,-0.2,-0.4);
+        handR.rotation.z = Math.sin(t*2)*0.4;
+        handL.position.set(-0.2,-0.3,-0.5);
+        break;
+      case 'epiCap':
+        handR.position.set(0.1,-0.2,-0.38);
+        handL.position.set(-0.1,-0.2,-0.42);
+        handL.rotation.y = Math.sin(t*5)*0.1;
+        break;
+      case 'epiHold':
+        handR.position.set(0.02,-0.1,-0.3);
+        handR.rotation.x = -0.3;
+        handL.position.set(-0.22,-0.32,-0.5);
+        break;
+      case 'bagInspect':
+        handL.position.set(-0.1,-0.15+Math.sin(t*2)*0.02,-0.38);
+        handR.position.set(0.1,-0.15+Math.sin(t*2+1)*0.02,-0.38);
+        break;
+      case 'spike':
+        handR.position.set(0.05,-0.2,-0.32);
+        handR.rotation.x = -0.2;
+        handL.position.set(-0.08,-0.22,-0.35);
+        break;
+      case 'prime':
+        handR.position.set(0.08+Math.sin(t*10)*0.03,-0.22,-0.4);
+        handL.position.set(-0.15,-0.28,-0.45);
+        break;
+      case 'scrub':
+        handR.position.set(0.05+Math.sin(t*12)*0.05,-0.2,-0.36);
+        handL.position.set(-0.15,-0.26,-0.42);
+        break;
+      case 'glucoTest':
+        handL.position.set(-0.08,-0.2,-0.35);
+        handR.position.set(0.1,-0.18,-0.32);
+        handR.rotation.z = -0.4;
+        break;
+      case 'drawSyringe':
+        handR.position.set(0.08,-0.2,-0.34);
+        handR.rotation.z = -0.5;
+        handL.position.set(-0.1,-0.22,-0.38);
+        break;
+      case 'inject':
+        handR.position.set(0.04,-0.14,-0.28);
+        handR.rotation.x = -0.4;
+        handL.position.set(-0.12,-0.26,-0.4);
+        break;
+      case 'dispose':
+        handR.position.set(0.06+Math.sin(t*2)*0.04,-0.18,-0.34);
+        handL.position.set(-0.16,-0.3,-0.46);
+        break;
+      default:
+        handL.position.set(-0.28,-0.32,-0.5);
+        handR.position.set(0.28,-0.32,-0.5);
+    }
+  }
+};
+
 /* ================= CHIP CHILLBILL — squirrel x platypus companion ================= */
 function buildChip(){
   const g = new THREE.Group();
@@ -977,55 +1087,47 @@ function buildChip(){
   return g;
 }
 const chip = buildChip();
-chip.position.set(0,0,2.5);
+chip.position.set(1.5,0,3.5);
 scene.add(chip);
 let chipBounceT = 0;
 
-/* ===== Chip wanders the house on his own now =====
-   He picks a random open spot (avoiding furniture footprints via `colliders`), waddles
-   there at a relaxed pace, pauses for a moment while looking back toward the player,
-   then picks a new spot and moves again. He'll never wander while a modal is open.    */
-function pickChipWanderTarget(){
-  for(let attempts=0; attempts<24; attempts++){
-    const x = (Math.random()*2-1)*(ROOM-1.6);
-    const z = (Math.random()*2-1)*(ROOM-1.6);
-    let blocked = false;
-    for(const c of colliders){ if(Math.hypot(x-c.x,z-c.z) < c.r+0.7){ blocked=true; break; } }
-    if(!blocked) return new THREE.Vector3(x,0,z);
-  }
-  return new THREE.Vector3(0,0,2.5);
-}
-chip.userData.target = pickChipWanderTarget();
-chip.userData.pause = 1.0 + Math.random()*2;
-chip.userData.speed = 1.0;
+/* ===== Chip now follows the player at a comfortable distance (~2.5 units) =====
+   He walks toward you when you get too far away, and idles/faces you once he's
+   close enough. He freezes in place while any modal/task is open so he doesn't
+   wander off mid-lesson, and stays within the room bounds at all times.         */
+const CHIP_FOLLOW_DIST = 2.6;
+const CHIP_STOP_SLACK = 0.5;
 
 function updateChip(dt){
   chipBounceT += dt;
-  const t = chip.userData.target;
-  const dx = t.x - chip.position.x, dz = t.z - chip.position.z;
-  const dist = Math.hypot(dx,dz);
-  const walking = !(chip.userData.pause>0) && dist>0.25 && !anyModalOpen();
 
   if(anyModalOpen()){
-    // freeze in place while a modal/task is open so he doesn't wander off mid-lesson
     chip.position.y = Math.sin(chipBounceT*2.2)*0.04;
-  } else if(chip.userData.pause>0){
-    chip.userData.pause -= dt;
-    chip.position.y = Math.sin(chipBounceT*2.2)*0.04;
-    // idle: face the player, like he's checking in on you
-    const dxp = camera.position.x - chip.position.x, dzp = camera.position.z - chip.position.z;
-    chip.rotation.y = Math.atan2(dxp, dzp);
-  } else if(dist < 0.25){
-    chip.userData.pause = 1.2 + Math.random()*2.6;
-    chip.userData.target = pickChipWanderTarget();
-  } else {
+    return;
+  }
+
+  const dx = camera.position.x - chip.position.x;
+  const dz = camera.position.z - chip.position.z;
+  const dist = Math.hypot(dx,dz);
+  const walking = dist > CHIP_FOLLOW_DIST + CHIP_STOP_SLACK;
+
+  if(walking){
     const nx = dx/dist, nz = dz/dist;
-    const spd = chip.userData.speed;
+    const spd = 2.1;
     chip.position.x += nx*spd*dt;
     chip.position.z += nz*spd*dt;
     chip.rotation.y = Math.atan2(nx, nz);
     chip.position.y = Math.abs(Math.sin(chipBounceT*7))*0.08;
+  } else {
+    chip.position.y = Math.sin(chipBounceT*2.2)*0.04;
+    if(dist > 0.1){
+      chip.rotation.y = Math.atan2(dx, dz);
+    }
   }
+
+  const lim = ROOM-0.6;
+  chip.position.x = Math.max(-lim, Math.min(lim, chip.position.x));
+  chip.position.z = Math.max(-lim, Math.min(lim, chip.position.z));
 
   chip.userData.tail.rotation.z = Math.sin(chipBounceT*1.6)*0.12;
   if(walking){
@@ -1094,12 +1196,10 @@ function beep(freq=440, dur=0.15, type='sine'){
 
 /* ================= MODAL HELPERS ================= */
 function openModal(id){
-  document.getElementById(id).classList.add('show');   // add class FIRST so the unlock handler sees a modal
+  document.getElementById(id).classList.add('show');
   hideBlocker();
   for(const k in keys) keys[k] = false;
   if(controls.isLocked) controls.unlock();
-  // Randomize which side each option sits on, so the "right" choice can't just be
-  // memorized by button position across playthroughs.
   document.querySelectorAll('#'+id+' .choiceGroup').forEach(group=>{
     const kids = Array.from(group.children);
     if(kids.length>1 && Math.random()<0.5){ group.appendChild(kids[0]); }
@@ -1107,7 +1207,7 @@ function openModal(id){
 }
 window.closeModal = function(id){
   document.getElementById(id).classList.remove('show');
-  // Defer + re-check: if another modal opens right away we must NOT grab the pointer.
+  handsFns.hide();
   setTimeout(()=>{ if(!anyModalOpen() && !controls.isLocked) controls.lock(); }, 40);
 };
 function openSuccess(title, text){
@@ -1193,4 +1293,158 @@ function epiPenMesh(){
   g.add(stripe);
   return g;
 }
-function epiC
+function epiCaseMesh(){
+  const base = rbox(0.5,0.12,0.22,0xffe3cf,0.03,0.6);
+  const lid = rbox(0.5,0.05,0.22,0xff8c00,0.03,0.5);
+  lid.position.y = 0.08;
+  const g = new THREE.Group(); g.add(base); g.add(lid);
+  return g;
+}
+function nutrientBagMesh(){
+  const g = new THREE.Group();
+  const bag = new THREE.Mesh(new THREE.CapsuleGeometry(0.17,0.32,4,10), new THREE.MeshPhysicalMaterial({color:0xfff2c7, transparent:true, opacity:0.75, roughness:0.2, transmission:0.5}));
+  bag.scale.set(0.55,1,0.3);
+  g.add(bag);
+  const port = new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.07,12), stdMat(0x3a86c8,0.4));
+  port.position.y = -0.32;
+  g.add(port);
+  const hookHole = new THREE.Mesh(new THREE.TorusGeometry(0.03,0.01,8,16), stdMat(0xffffff,0.5));
+  hookHole.position.y = 0.33;
+  g.add(hookHole);
+  return g;
+}
+function syringeMesh(small=false){
+  const g = new THREE.Group();
+  const scale = small?0.7:1;
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,0.26*scale,14), new THREE.MeshPhysicalMaterial({color:0xdceeff, transparent:true, opacity:0.5, roughness:0.1, transmission:0.6}));
+  barrel.rotation.z = Math.PI/2;
+  g.add(barrel);
+  const plunger = new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.14*scale,10), stdMat(0xff7b7b,0.4));
+  plunger.rotation.z = Math.PI/2; plunger.position.x = 0.17*scale;
+  g.add(plunger);
+  const needle = new THREE.Mesh(new THREE.ConeGeometry(0.006,0.1*scale,8), stdMat(0xcccccc,0.2,0.8));
+  needle.rotation.z = -Math.PI/2; needle.position.x = -0.18*scale;
+  g.add(needle);
+  return g;
+}
+function insulinVialMesh(){
+  const g = new THREE.Group();
+  const vial = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.16,16), new THREE.MeshPhysicalMaterial({color:0xcfe8ff, transparent:true, opacity:0.55, roughness:0.15, transmission:0.5}));
+  vial.position.y = 0.08;
+  g.add(vial);
+  const stopper = new THREE.Mesh(new THREE.CylinderGeometry(0.062,0.062,0.03,16), stdMat(0x333333,0.5));
+  stopper.position.y = 0.17;
+  g.add(stopper);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.058,0.058,0.02,16), stdMat(0xffb703,0.4));
+  cap.position.y = 0.19;
+  g.add(cap);
+  const labelTex = canvasTexture((ctx,w,h)=>{
+    ctx.fillStyle='#ffffff'; roundRect(ctx,0,0,w,h,10); ctx.fill();
+    ctx.fillStyle='#1b2740'; ctx.font='bold 16px Arial'; ctx.textAlign='center';
+    ctx.fillText('INSULIN',w/2,h/2+5);
+  },110,50);
+  const lbl = new THREE.Mesh(new THREE.PlaneGeometry(0.1,0.045), new THREE.MeshBasicMaterial({map:labelTex, transparent:true}));
+  lbl.position.set(0,0.08,0.061);
+  g.add(lbl);
+  return g;
+}
+function juiceBoxMesh(){
+  const g = new THREE.Group();
+  const boxMesh = rbox(0.1,0.16,0.07,0xffcc33,0.01,0.7);
+  g.add(boxMesh);
+  const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.006,0.006,0.08,8), stdMat(0xff4d6d,0.4));
+  straw.position.set(0.02,0.1,0); straw.rotation.z = 0.3;
+  g.add(straw);
+  return g;
+}
+function sharpsBinMesh(){
+  const g = new THREE.Group();
+  const body = rbox(0.4,0.5,0.4,0xd62828,0.04,0.6);
+  body.position.y = 0.25;
+  g.add(body);
+  const lid = rbox(0.42,0.08,0.42,0x1a1a1a,0.03,0.5);
+  lid.position.y = 0.52;
+  g.add(lid);
+  const bioTex = canvasTexture((ctx,w,h)=>{
+    ctx.fillStyle='#d62828'; ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(w/2,h/2,h*0.3,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.font='bold 18px Arial'; ctx.textAlign='center';
+    ctx.fillText('SHARPS', w/2, h-10);
+  },100,100);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.2,0.2), new THREE.MeshBasicMaterial({map:bioTex, transparent:true}));
+  sign.position.set(0,0.3,0.21);
+  g.add(sign);
+  return g;
+}
+function glucometerMesh(){
+  const g = new THREE.Group();
+  const body = rbox(0.16,0.09,0.06,0x457b9d,0.02,0.4);
+  g.add(body);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.1,0.05), new THREE.MeshStandardMaterial({color:0x8affa0, emissive:0x2a6b3a, emissiveIntensity:0.4}));
+  screen.position.set(0,0.015,0.031);
+  g.add(screen);
+  return g;
+}
+function mannequinArmMesh(){
+  const g = new THREE.Group();
+  const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.09,0.55,14), stdMat(0xf1c27d,0.6));
+  upper.rotation.z = Math.PI/2;
+  g.add(upper);
+  const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.07,0.5,14), stdMat(0xf1c27d,0.6));
+  fore.rotation.z = Math.PI/2; fore.position.set(0.5,-0.12,0);
+  g.add(fore);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.04,12), stdMat(0xffffff,0.4));
+  cap.rotation.z = Math.PI/2; cap.position.set(0.25,-0.06,0.06);
+  g.add(cap);
+  return g;
+}
+function fridgeMesh(){
+  const g = new THREE.Group();
+  const body = rbox(1.1,2.0,1.0,0xf4f7f8,0.08,0.3);
+  body.position.y = 1.0;
+  g.add(body);
+  const handle1 = new THREE.Mesh(new THREE.CapsuleGeometry(0.02,0.4,4,8), stdMat(0xbbbbbb,0.3,0.5));
+  handle1.position.set(0.4,1.4,0.52); handle1.rotation.z=Math.PI/2;
+  g.add(handle1);
+  const handle2 = new THREE.Mesh(new THREE.CapsuleGeometry(0.02,0.3,4,8), stdMat(0xbbbbbb,0.3,0.5));
+  handle2.position.set(0.4,0.7,0.52); handle2.rotation.z=Math.PI/2;
+  g.add(handle2);
+  const seam = new THREE.Mesh(new THREE.BoxGeometry(1.08,0.02,0.02), stdMat(0xdddddd,0.3));
+  seam.position.set(0,1.55,0.5);
+  g.add(seam);
+  return g;
+}
+function sinkMesh(){
+  const g = new THREE.Group();
+  const counter = rbox(1.0,0.9,0.6,0xffffff,0.04,0.3);
+  counter.position.y = 0.45;
+  g.add(counter);
+  const basin = new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.22,0.12,20), stdMat(0xcccccc,0.3,0.4));
+  basin.position.set(0,0.85,0);
+  g.add(basin);
+  const faucet = new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.3,10), stdMat(0xaaaaaa,0.3,0.6));
+  faucet.position.set(0,1.1,-0.2);
+  g.add(faucet);
+  const spout = new THREE.Mesh(new THREE.TorusGeometry(0.1,0.015,8,16,Math.PI), stdMat(0xaaaaaa,0.3,0.6));
+  spout.position.set(0,1.22,-0.1); spout.rotation.x = Math.PI/2;
+  g.add(spout);
+  return g;
+}
+
+/* ================= STATION 1: MEDICATION (back-left corner) ================= */
+const medCenter = new THREE.Vector3(-9,0,-9);
+scene.add((()=>{ const c = rbox(2.4,0.95,1.2,0xb97a4d,0.08,0.7); c.position.set(medCenter.x,0.48,medCenter.z+2.5); return c; })());
+scene.add((()=>{ const cab = rbox(1.4,1.9,0.5,0x6b8f71,0.1,0.6); cab.position.set(medCenter.x,2.15,medCenter.z); return cab; })());
+const bottle1 = pillBottleMesh({name:'OXYCODONE 5mg', dose:'Take 1 tablet', freq:'Every 6 hours'});
+bottle1.position.set(medCenter.x+0.3,0.95,medCenter.z+2.3);
+scene.add(bottle1);
+hotspot('pillBottle', new THREE.Vector3(medCenter.x+0.3,1.0,medCenter.z+2.3), 0xffffff, 'Pill Bottle', 0.4);
+hotspot('cabinet', new THREE.Vector3(medCenter.x,2.1,medCenter.z+0.28), 0x2a4a2a, 'Medicine Cabinet', 0.55);
+const bottleDecoy = pillBottleMesh({name:'OXYCODONE 5mg', dose:'Take 1 tablet', freq:'Every 6 hours'}, 0xd9822b);
+bottleDecoy.position.set(medCenter.x-0.6,0.95,medCenter.z+2.3);
+bottleDecoy.visible = false;
+hotspot('counterDecoy', new THREE.Vector3(medCenter.x-0.6,0.95,medCenter.z+2.3), 0xcccccc, 'Leave on Counter', 0.4);
+
+const clockGroup = new THREE.Group();
+clockGroup.position.set(medCenter.x+1.3,2.2,medCenter.z+0.17);
+const clockFace3D = new THREE.Mesh(new THREE.CylinderGeometry
