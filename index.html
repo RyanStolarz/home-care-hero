@@ -83,6 +83,16 @@
   #reactionVignette{position:absolute;inset:0;pointer-events:none;z-index:30;display:none;
     box-shadow:inset 0 0 160px 60px rgba(214,40,40,0.65);animation:pulse 1s infinite;}
   @keyframes pulse{0%,100%{opacity:0.5;}50%{opacity:1;}}
+
+  #gameHud{position:absolute;top:62px;left:50%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:70vw;}
+  .chip{background:rgba(10,15,30,0.82);border:2px solid #ffb703;border-radius:20px;padding:4px 12px;font-weight:bold;white-space:nowrap;}
+  .chip.warn{border-color:#ff4d4d;color:#ff8a8a;}
+  .tip{background:#0e1626;border-left:4px solid #8affa0;padding:8px 10px;border-radius:6px;font-size:13px;text-align:left;margin:8px 0;}
+  .popup{position:fixed;left:50%;top:34%;transform:translateX(-50%);z-index:70;font:bold 26px 'Trebuchet MS',Arial;color:#ffd166;text-shadow:0 2px 6px #000;pointer-events:none;animation:floatUp 1.4s ease-out forwards;white-space:nowrap;}
+  .popup.big{font-size:40px;color:#8affa0;animation-duration:2.6s;}
+  @keyframes floatUp{0%{opacity:0;transform:translate(-50%,20px) scale(.6)}15%{opacity:1;transform:translate(-50%,0) scale(1.15)}100%{opacity:0;transform:translate(-50%,-90px) scale(1)}}
+  .confetti{position:fixed;top:-14px;width:9px;height:14px;z-index:65;pointer-events:none;animation:fall 2s linear forwards;}
+  @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
 </style>
 </head>
 <body>
@@ -91,7 +101,12 @@
   <div id="startPanel">
     <h1>🐿️🦫 Home Care Hero</h1>
     <p>Learn to safely handle at-home medical care — meds, EpiPens, PICC lines, and insulin — with your buddy <b>Chip Chillbill</b>!</p>
-    <button id="startBtn">Start Training</button>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
+      <button id="learnBtn">🎓 Learning Mode<br><small>Guided lessons, no penalties</small></button>
+      <button id="gameBtn">🎮 Game Mode<br><small>Score, combos, timers &amp; lives</small></button>
+    </div>
+    <button id="startBtn" style="display:none;">▶ Resume</button>
+    <div style="font-size:11px;opacity:.7;margin-top:6px;">Picking a mode restarts your progress.</div>
     <div class="controls">
       <b>WASD</b> move &nbsp; <b>Mouse</b> look &nbsp; <b>E</b> interact &nbsp; <b>H</b> hint &nbsp; <b>Esc</b> pause<br>
       Walk up to any glowing station and press E. Mistakes cost health.<br>
@@ -102,6 +117,7 @@
 
 <div id="hud">
   <div id="crosshair"></div>
+  <div id="gameHud"></div>
   <div id="tooltip">[E] Interact</div>
   <div id="healthWrap">
     <div class="lbl"><span>❤️ Confidence</span><span id="healthNum">100</span></div>
@@ -139,7 +155,8 @@
   <h2>⏰ Set the Next Dose Time</h2>
   <p id="rxText" style="font-size:13px;opacity:0.85;"></p>
   <div id="clockFace"><div class="hand" id="hourHand"></div><div class="hand" id="minuteHand"></div></div>
-  <div id="digitalReadout">08:00</div>
+  <div id="digitalReadout">08:00 AM</div>
+  <button class="secondary" id="ampmBtn" onclick="toggleAMPM()">AM</button>
   <p style="font-size:12px;opacity:0.8;">Drag the hands — black = hour, red = minute</p>
   <button onclick="medFns.confirmClock()">Confirm Dose Time</button>
   <button class="secondary" onclick="closeModal('modal-clock')">Cancel</button>
@@ -251,8 +268,14 @@
 
 <div class="modal-overlay" id="modal-gameover"><div class="modal-box">
   <h2>😮‍💨 Let's Take a Breather</h2>
-  <p>That's a few too many risky moves in a row. Let's reset your confidence and try again, carefully.</p>
+  <p id="gameoverText">That's a few too many risky moves in a row. Let's reset your confidence and try again, carefully.</p>
   <button onclick="restoreHealth()">I'm Ready — Continue</button>
+</div></div>
+
+<div class="modal-overlay" id="modal-results"><div class="modal-box">
+  <h2 id="resultsTitle"></h2><div id="resultsBody"></div>
+  <button onclick="startMode('game')">🔁 Play Game Mode</button>
+  <button class="secondary" onclick="startMode('learn')">🎓 Learning Mode</button>
 </div></div>
 
 <script type="importmap">
@@ -266,6 +289,14 @@
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+/* ---- mode state (declared early so everything can see it) ---- */
+let mode='learn', score=0, combo=0, lives=3, hintsLeft=3, epiDoorVisited=false, graduated=false, finished=false;
+let lastH=14, lastM=0, curPM=false, learnGlucoseIdx=0;
+const prevDone={}, prevComplete={}, stepScored={}, introduced={};
+const mistakes={med:0,epi:0,picc:0,insulin:0}, elapsed={med:0,epi:0,picc:0,insulin:0};
+const expired={}, scored={}, stars={};
+const LIMITS={med:90,epi:60,picc:200,insulin:130};
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xf3e9d2);
@@ -295,10 +326,12 @@ function showBlocker(){ blocker.style.display = 'flex'; }
 function hideBlocker(){ blocker.style.display = 'none'; }
 
 startBtn.addEventListener('click', (e)=>{ e.stopPropagation(); controls.lock(); });
+document.getElementById('learnBtn').addEventListener('click', (e)=>{ e.stopPropagation(); startMode('learn'); });
+document.getElementById('gameBtn').addEventListener('click', (e)=>{ e.stopPropagation(); startMode('game'); });
 controls.addEventListener('lock', ()=>{
   if(anyModalOpen()){ controls.unlock(); return; }
   hideBlocker();
-  startBtn.textContent = 'Resume Training';
+  startBtn.style.display='inline-block';
 });
 controls.addEventListener('unlock', ()=>{
   for(const k in keys) keys[k] = false;
@@ -635,6 +668,7 @@ function beep(freq=440, dur=0.15, type='sine'){
 }
 
 function openModal(id){
+  applyTip(id); applyVars(id);
   document.getElementById(id).classList.add('show');
   hideBlocker();
   for(const k in keys) keys[k] = false;
@@ -667,15 +701,18 @@ function updateHealthUI(){
   else healthFill.style.background = 'linear-gradient(90deg,#d62828,#ff6b6b)';
 }
 function wrongAction(amount){
+  if(mode==='learn'){ beep(300,0.15,'triangle'); popup('💡 Not quite - try again!'); return; }
+  amount = Math.round(amount*1.4); mistakeMade();
   health = Math.max(0, health - amount);
   updateHealthUI();
   const flash = document.getElementById('damageFlash');
   flash.style.background = 'rgba(214,40,40,0.35)';
   setTimeout(()=>flash.style.background='rgba(214,40,40,0.0)', 180);
   beep(140,0.2,'sawtooth');
-  if(health<=0){ openModal('modal-gameover'); }
+  if(health<=0) healthZero();
 }
 window.restoreHealth = function(){
+  if(mode==='game' && getLockedStation()) quitCurrentTask(true);
   health = 100; updateHealthUI();
   closeModal('modal-gameover');
   chipSay("There we go — fresh start. Take your time, I'm right here with you.");
@@ -1128,7 +1165,7 @@ const stationDefs = {
   med:{name:'💊 Medication Storage & Timing', shortName:'Medication', center:medCenter, areaRadius:3.2, steps:[
     {key:'labelRead', text:'Read the medication label', hint:"Walk up to the pill bottle on the counter and press E — read what it says before doing anything else."},
     {key:'stored', text:'Store it safely', hint:"Now go to the cabinet and press E. Think about what keeps opioids safe from kids and pets."},
-    {key:'clockSet', text:'Set the next dose time', hint:"Head to the wall clock and press E. The prescription is every 6 hours, starting from the last dose logged at 2:00 PM."},
+    {key:'clockSet', text:'Set the next dose time', hint:"Head to the wall clock and press E. The prescription is every 6 hours, starting from the last dose time shown on the clock screen."},
   ]},
   epi:{name:'💉 EpiPen Emergency', shortName:'EpiPen', center:epiCenter, areaRadius:3.6, steps:[
     {key:'reacted', text:'Allergic reaction triggered', hint:"See that snack on the table? Walk up and press E on it to find out what's inside."},
@@ -1188,7 +1225,7 @@ function updateLockUI(dt){
     boundaryRing.visible = false;
   }
 }
-function quitCurrentTask(){
+function quitCurrentTask(fromFail){ fromFail = (fromFail===true);
   const k = getLockedStation();
   if(!k){
     chipSay("You're not locked into anything right now — explore freely!");
@@ -1214,7 +1251,7 @@ function quitCurrentTask(){
       Object.assign(states.insulin, {handsWashed:false, glucose:null, decision:null, dosed:false, injected:false, disposed:false});
       break;
   }
-  chipSay("No worries — we backed out of that task. Walk up to the station whenever you're ready to try again from the start!");
+  stationReset(k,fromFail); if(!fromFail) chipSay("No worries — we backed out of that task. Walk up to the station whenever you're ready to try again from the start!");
   beep(200,0.2,'triangle');
   saveProgress();
 }
@@ -1268,6 +1305,10 @@ function giveHint(){
     chipSay("You've finished everything at this station — nice work! Try another one.");
     return;
   }
+  if(mode==='game'){
+    if(hintsLeft<=0){ chipSay("Out of hints - trust your training, hero!"); return; }
+    hintsLeft--; score=Math.max(0,score-50); popup('-50 hint');
+  }
   chipSay(next.hint);
 }
 
@@ -1286,7 +1327,7 @@ function renderChecklist(){
     html = `<h3>${def.name}</h3><ul>`;
     def.steps.forEach(s=>{
       const done = stepDone(nearest, s.key);
-      html += `<li class="${done?'done':''}">${done?'✔':'○'} ${s.text}</li>`;
+      html += `<li class="${done?'done':''}">${done?'✔':'○'} ${(done||mode!=='game')?s.text:'???  (remember the procedure!)'}</li>`;
     });
     html += '</ul>';
   }
@@ -1315,7 +1356,7 @@ function route(id){
     case 'wallClock':
       if(!states.med.stored){ chipSay("Let's decide how to store it safely first, then we'll set the timer!"); return; }
       if(states.med.clockSet){ chipSay("The next dose time is already set — you're all done here!"); return; }
-      document.getElementById('rxText').textContent = 'Prescription: every 6 hours. Last dose logged at 2:00 PM. Set the clock to the next correct dose.';
+      setRxText();
       resetClockUI();
       handsFns.show('clock');
       openModal('modal-clock');
@@ -1336,7 +1377,7 @@ function route(id){
       handsFns.show('epiCap');
       openModal('modal-epipen');
       break;
-    case 'door':
+    case 'door': if(states.epi.done&&!epiDoorVisited){ epiDoorVisited=true; if(mode==='game') award(100); setTimeout(checkFinish,1800); }
       if(!states.epi.done){ chipSay("Not yet — decide how to respond to the reaction first!"); return; }
       openSuccess('🏆 You called 911!', "Even if you feel better, ALWAYS go to the hospital after using an EpiPen — the reaction can come back. Amazing work!");
       saveProgress();
@@ -1409,11 +1450,12 @@ function route(id){
 /* ===== MEDICATION LOGIC ===== */
 let targetHour = 20, targetMinute = 0;
 let curHour = 8, curMinute = 0;
-function resetClockUI(){ curHour=8; curMinute=0; updateClockHands(); }
+function resetClockUI(){ curHour=8; curMinute=0; curPM=false; updateClockHands(); }
 function updateClockHands(){
   document.getElementById('hourHand').style.transform = `rotate(${(curHour%12)*30 + curMinute*0.5}deg)`;
   document.getElementById('minuteHand').style.transform = `rotate(${curMinute*6}deg)`;
-  document.getElementById('digitalReadout').textContent = String(curHour).padStart(2,'0')+':'+String(curMinute).padStart(2,'0');
+  document.getElementById('digitalReadout').textContent = String(curHour).padStart(2,'0')+':'+String(curMinute).padStart(2,'0')+(curPM?' PM':' AM');
+  document.getElementById('ampmBtn').textContent = curPM?'PM - tap for AM':'AM - tap for PM';
   hourHand3D.rotation.z = -((curHour%12)*30 + curMinute*0.5)*Math.PI/180;
 }
 function setupClockDrag(){
@@ -1449,17 +1491,17 @@ const medFns = {
     saveProgress();
   },
   confirmClock(){
-    const h24 = curHour===12 ? 12 : curHour+12;
+    const h24 = (curHour%12)+(curPM?12:0);
     const totalMinutes = h24*60+curMinute;
     const targetTotal = targetHour*60+targetMinute;
-    const diff = Math.abs(totalMinutes-targetTotal);
-    if(diff<=15){
+    let diff = Math.abs(totalMinutes-targetTotal); diff = Math.min(diff,1440-diff);
+    if(diff<=(mode==='game'?5:15)){
       states.med.clockSet = true;
       closeModal('modal-clock');
-      openSuccess('⏰ Perfect Timing!', "You set it to 8:00 PM — exactly 6 hours after the 2:00 PM dose. Spacing doses correctly prevents dangerous overlap!");
+      openSuccess('⏰ Perfect Timing!', `You set it to ${fmtTime(targetHour,targetMinute)}, exactly 6 hours after the ${fmtTime(lastH,lastM)} dose. Spacing doses correctly prevents dangerous overlap!`);
     } else {
       wrongAction(15);
-      chipSay("Not quite — remember, it's every 6 hours from 2:00 PM. Try again!");
+      chipSay(`Not quite - remember, it's every 6 hours from ${fmtTime(lastH,lastM)}. Try again!`);
     }
     saveProgress();
   }
@@ -1517,7 +1559,7 @@ const piccFns = {
     saveProgress();
   },
   flick(){
-    primeProgress += 20;
+    primeProgress += (mode==='game'?9:20);
     document.getElementById('primeBar').style.width = Math.min(100,primeProgress)+'%';
     if(primeProgress>=100){
       states.picc.primed = true;
@@ -1529,7 +1571,7 @@ const piccFns = {
   startScrub(){
     handsFns.show('scrub');
     scrubTimer = setInterval(()=>{
-      scrubProgress += 100/15;
+      scrubProgress += 100/(mode==='game'?30:15);
       document.getElementById('scrubBar').style.width = Math.min(100,scrubProgress)+'%';
       if(scrubProgress>=100){
         clearInterval(scrubTimer);
@@ -1556,7 +1598,7 @@ window.piccFns = piccFns;
 
 /* ===== INSULIN LOGIC ===== */
 function openSyringeModal(){
-  const baseline = 4;
+  const baseline = mode==='game' ? (window._baseline||(window._baseline=3+Math.floor(Math.random()*4))) : 4;
   let extra = 0;
   if(states.insulin.glucose>250) extra = 4;
   else if(states.insulin.glucose>180) extra = 2;
@@ -1577,7 +1619,7 @@ function openSyringeModal(){
 }
 const insulinFns = {
   testGlucose(){
-    const roll = Math.random();
+    window._baseline=null; const roll = nextRoll();
     let reading;
     if(roll<0.3) reading = Math.floor(50+Math.random()*20);
     else if(roll<0.6) reading = Math.floor(100+Math.random()*80);
@@ -1641,6 +1683,292 @@ const insulinFns = {
 };
 window.insulinFns = insulinFns;
 
+/* ======================================================================
+   LEARNING MODE + GAME MODE SYSTEMS
+   ====================================================================== */
+const TIPS={
+ 'modal-label':"Labels list the drug, dose, how often to take it, and storage rules. Read it before touching anything else.",
+ 'modal-store':"Opioids must be locked away from kids, pets and visitors, and stored cool and dry.",
+ 'modal-clock':"Next dose = last dose time + the interval on the label (every 6 hours). Use the AM/PM button!",
+ 'modal-epipen':"Cap off, orange tip into the OUTER thigh, hold 3 seconds. It works through clothing. Then call 911.",
+ 'modal-bag':"Reject any bag that is cloudy, leaking, discolored or past its date.",
+ 'modal-spike':"Sterile tips must never touch anything, not even your fingers.",
+ 'modal-prime':"Flick out every bubble: air in the line can reach the bloodstream.",
+ 'modal-cleanconnect':"Scrub the cap hard and long before connecting. Hold the button until the bar fills.",
+ 'modal-monitor':"Redness, warmth, swelling, pain or drainage can mean infection. Report it right away.",
+ 'modal-glucometer':"Always test BEFORE deciding on insulin. Under 70 mg/dL is low.",
+ 'modal-lowsugar':"Low sugar needs fast sugar (juice, glucose tabs), then recheck in 15 minutes.",
+ 'modal-syringe':"Total dose = baseline + the sliding-scale add-on for your reading.",
+ 'modal-inject':"Inject into pinched fatty tissue (belly or thigh). Avoid veins and muscle."
+};
+const VARS={
+ 'modal-store':[['storeChoice',["Leave it out on the counter, handy for next time","Keep it in your purse for easy access","Put it in the unlocked bathroom drawer"],["Put it away in the locked cabinet"]]],
+ 'modal-bag':[['bagChoice',["Slightly cloudy, past the date on the label","Clear, but the label date passed last week","Small leak at the port, otherwise clear","Tiny particles floating inside, date still fine"],["Clear, and well within the date on the label","Clear, sealed port, no leaks, in date"]]],
+ 'modal-spike':[['spike',["Touch the tip to steady it, then push in","Wipe the tip on your sleeve first, then push in"],["Line it up and push the spike straight in","Keep the tip untouched and push straight in"]]],
+ 'modal-monitor':[['monitor',["A little red and warm around the edges","Slightly swollen and tender to the touch","Yellowish fluid under the dressing"],["Clean and dry, matching the skin around it","Dressing intact, no redness or swelling"]]],
+ 'modal-lowsugar':[['lowChoice',["Give yourself insulin to bring it into range","Wait it out and recheck tomorrow"],["Drink a fast-acting sugar source, like juice","Take 15 g of fast sugar, like glucose tabs"]]],
+ 'modal-inject':[['injectSite',["Near a visible vein, for faster delivery","Straight into the muscle, deep and fast"],["Into the pinched fat of your abdomen","Pinched fat of the thigh, away from the last site"]]]
+};
+const LESSON={
+ 'med.labelRead':"The label shows the drug, dose, how often to take it, and storage rules. Always read it first.",
+ 'med.stored':"Opioids can be deadly to kids, pets and visitors, so they live locked up, cool and dry.",
+ 'med.clockSet':"Next dose = last dose + the label interval. Correct spacing prevents overdose.",
+ 'epi.reacted':"Swelling lips after a possible allergen is anaphylaxis. Act fast, minutes matter!",
+ 'epi.done':"Blue cap off, orange tip into the OUTER thigh, hold 3 seconds. Now run to the door and call 911, symptoms can come back.",
+ 'picc.handsWashed':"Clean hands lower infection risk. Wash for 20 seconds before touching supplies.",
+ 'picc.bagChecked':"Never use a bag that is cloudy, leaking or expired.",
+ 'picc.hung':"Hanging the bag high lets gravity push fluid down the tubing.",
+ 'picc.spiked':"Sterile tips must never touch anything. Contamination can cause a bloodstream infection.",
+ 'picc.primed':"Priming pushes air out of the tubing so no bubbles reach the bloodstream.",
+ 'picc.connected':"Scrubbing the cap kills germs at the entry point to the bloodstream. Let it dry, then connect.",
+ 'picc.monitored':"Check the site every time. Redness, warmth, swelling, pain or drainage means call your care team.",
+ 'insulin.handsWashed':"Clean hands first, same as every procedure.",
+ 'insulin.glucose':()=> states.insulin.glucose<70 ? "Under 70 mg/dL is LOW. Treat low sugar with fast sugar, never insulin." : "In range for insulin. Dose = baseline + the sliding-scale add-on for your number.",
+ 'insulin.dosed':()=> states.insulin.glucose<70 ? "Juice first, then recheck in 15 minutes (the 15-15 rule)." : "Correct dose! Now inject into pinched belly fat, never near a vein.",
+ 'insulin.disposed':"Used needles go in the sharps container so nobody gets stuck."
+};
+const INTRO={
+ med:"Medication station! Learn to read a label, store opioids safely, and time the next dose. Follow the green arrow and press E.",
+ epi:"EpiPen station! A food reaction is coming. Practice the fast, correct response. Follow the green arrow.",
+ picc:"PICC line station! Sterile technique is everything here: clean hands, safe bag, no air, clean connection.",
+ insulin:"Insulin station! Always test first, then decide: sugar if low, insulin if not."
+};
+const beacon=new THREE.Mesh(new THREE.ConeGeometry(0.16,0.34,14), new THREE.MeshBasicMaterial({color:0x44ff88}));
+beacon.rotation.x=Math.PI; beacon.visible=false; scene.add(beacon);
+let beaconT=0;
+
+function pick(a){ return mode==='game' ? a[Math.floor(Math.random()*a.length)] : a[0]; }
+function applyVars(id){
+  const v=VARS[id]; if(!v) return;
+  const box=document.getElementById(id);
+  for(const [fn,bad,good] of v){
+    const b=box.querySelector('button[onclick*="'+fn+'(false)"]'), g=box.querySelector('button[onclick*="'+fn+'(true)"]');
+    if(b) b.textContent=pick(bad); if(g) g.textContent=pick(good);
+  }
+}
+function applyTip(id){
+  const box=document.querySelector('#'+id+' .modal-box'); if(!box) return;
+  let t=box.querySelector('.tip'); const txt=TIPS[id];
+  if(mode==='learn'&&txt){
+    if(!t){ t=document.createElement('div'); t.className='tip'; box.insertBefore(t, box.children[1]||null); }
+    t.innerHTML='💡 <b>Learn:</b> '+txt;
+  } else if(t) t.remove();
+}
+function fmtTime(h,m){ return ((h+11)%12+1)+':'+String(m).padStart(2,'0')+(h%24>=12?' PM':' AM'); }
+function setRxText(){
+  document.getElementById('rxText').textContent = mode==='game'
+    ? 'Last dose logged at '+fmtTime(lastH,lastM)+'. Check the label for how often to take it, then set the clock to the next dose.'
+    : 'Prescription: every 6 hours. Last dose logged at '+fmtTime(lastH,lastM)+'. Set the clock to the next correct dose.';
+}
+window.toggleAMPM=()=>{ curPM=!curPM; updateClockHands(); };
+function nextRoll(){
+  if(mode==='learn'){ const seq=[0.1,0.5,0.7,0.95]; return seq[learnGlucoseIdx++%4]; }
+  return Math.random();
+}
+function nearestStation(){
+  let n=null,b=1e9;
+  for(const k in stationDefs){ const c=stationDefs[k].center; const d=Math.hypot(camera.position.x-c.x,camera.position.z-c.z); if(d<b){b=d;n=k;} }
+  return n;
+}
+function nextUp(k){ const n=stationDefs[k].steps.find(x=>!stepDone(k,x.key)); return n?' 👉 Next: '+n.text+'.':''; }
+
+/* ---- juice: popups + confetti ---- */
+function popup(t,big){
+  const d=document.createElement('div'); d.className='popup'+(big?' big':''); d.textContent=t;
+  if(!big) d.style.marginLeft=(Math.random()*120-60)+'px';
+  document.body.appendChild(d); setTimeout(()=>d.remove(), big?2700:1500);
+}
+function confetti(){
+  const cols=['#ffb703','#8affa0','#8ecae6','#ff6b6b','#ffffff'];
+  for(let i=0;i<60;i++){
+    const c=document.createElement('div'); c.className='confetti';
+    c.style.left=Math.random()*100+'vw'; c.style.background=cols[i%5];
+    c.style.animationDuration=(1.6+Math.random()*1.4)+'s'; c.style.animationDelay=(Math.random()*0.4)+'s';
+    document.body.appendChild(c); setTimeout(()=>c.remove(),3600);
+  }
+}
+
+/* ---- scoring ---- */
+function award(base){
+  const m=Math.min(5,1+Math.floor(combo/2)), p=base*m;
+  score+=p; combo++;
+  popup('+'+p+(m>1?'  🔥 x'+m:'')); beep(660+Math.min(combo,8)*40,0.12,'triangle');
+}
+function mistakeMade(){
+  combo=0; score=Math.max(0,score-25); mistakes[nearestStation()]++; popup('-25 💥');
+}
+function healthZero(){
+  if(mode!=='game'){ openModal('modal-gameover'); return; }
+  lives--; score=Math.max(0,score-150); combo=0;
+  if(lives<=0){ showResults(true); return; }
+  document.getElementById('gameoverText').textContent='You lost a life! '+lives+' left. This station resets. Take a breath and try again carefully.';
+  openModal('modal-gameover');
+}
+function stationReset(k,fromFail){
+  if(mode==='game'&&!fromFail){ combo=0; score=Math.max(0,score-100); popup('-100 quit'); }
+  elapsed[k]=0; expired[k]=false; mistakes[k]=0; prevComplete[k]=false;
+  for(const id in stepScored) if(id.startsWith(k+'.')) delete stepScored[id];
+  for(const id in prevDone) if(id.startsWith(k+'.')) delete prevDone[id];
+  if(k==='epi') epiDoorVisited=false;
+}
+
+/* ---- progress watching (fires lessons in Learning, points in Game) ---- */
+function onSteps(list){
+  if(mode==='learn'){
+    const [k,key]=list[0]; let l=LESSON[k+'.'+key]; if(typeof l==='function') l=l(); if(!l) return;
+    const msg='✅ '+l+(isStationComplete(k)?'':nextUp(k));
+    setTimeout(()=>{ if(mode==='learn') chipSay(msg); },1400);
+    return;
+  }
+  for(const [k,key] of list){ const id=k+'.'+key; if(stepScored[id]) continue; stepScored[id]=true; award(100); }
+}
+function onStationComplete(k){
+  const nm=stationDefs[k].shortName;
+  if(mode==='learn'){ confetti(); popup('🎓 '+nm+' mastered!',true); setTimeout(checkFinish,1500); return; }
+  if(scored[k]) return; scored[k]=true;
+  const rem=Math.max(0,LIMITS[k]-elapsed[k]), flawless=mistakes[k]===0, inTime=!expired[k];
+  let bonus=0; if(inTime) bonus+=Math.round(rem*3); if(flawless) bonus+=300;
+  let st=(flawless&&inTime)?3:(mistakes[k]<=2?2:1); if(!inTime&&st>2) st=2;
+  stars[k]=st; score+=bonus; confetti();
+  popup('⭐'.repeat(st)+' '+nm+' +'+bonus+(flawless?' FLAWLESS':''),true);
+  setTimeout(checkFinish,2200);
+}
+function checkFinish(){
+  if(!epiDoorVisited) return;
+  const all=Object.keys(stationDefs);
+  if(mode==='learn'){
+    if(!graduated&&all.every(isStationComplete)){ graduated=true; confetti(); openSuccess('🎓 Graduation!','You finished every lesson. Ready for a challenge? Press Esc and pick Game Mode!'); }
+    return;
+  }
+  if(!finished&&all.every(k=>scored[k])){ finished=true; showResults(false); }
+}
+function showResults(over){
+  const names={med:'💊 Medication',epi:'💉 EpiPen',picc:'🧪 PICC Line',insulin:'🩸 Insulin'};
+  let total=0, rows='';
+  for(const k in names){ const st=stars[k]||0; total+=st; rows+='<div style="display:flex;justify-content:space-between;margin:4px 0"><span>'+names[k]+'</span><span>'+(st?'⭐'.repeat(st):'-')+'</span></div>'; }
+  const grade=over?'D':(total>=11?'S':total>=9?'A':total>=6?'B':'C');
+  let best=0; try{ best=parseInt(localStorage.getItem('hch_best')||'0',10); if(score>best){ best=score; localStorage.setItem('hch_best',String(best)); } }catch(e){ best=Math.max(best,score); }
+  document.getElementById('resultsTitle').textContent=over?'💔 Game Over':'🏆 Training Complete!';
+  document.getElementById('resultsBody').innerHTML=rows+'<hr><div style="font-size:22px;color:#ffd166">Score: '+score+'</div><div style="font-size:42px;margin:6px">Grade '+grade+'</div><div style="opacity:.8">Best: '+best+'</div>';
+  if(!over) confetti();
+  openModal('modal-results');
+}
+
+/* ---- start / reset ---- */
+function resetAll(){
+  Object.assign(states.med,{labelRead:false,stored:false,clockSet:false});
+  Object.assign(states.epi,{reacted:false,done:false});
+  Object.assign(states.picc,{handsWashed:false,bagChecked:false,hung:false,spiked:false,primed:false,connected:false,monitored:false});
+  Object.assign(states.insulin,{handsWashed:false,glucose:null,decision:null,dosed:false,injected:false,disposed:false});
+  bottle1.visible=true; bag3D.visible=false;
+  for(const k in everDone) delete everDone[k];
+  for(const o of [prevDone,prevComplete,stepScored,introduced]) for(const k in o) delete o[k];
+  for(const k in mistakes){ mistakes[k]=0; elapsed[k]=0; expired[k]=false; scored[k]=false; stars[k]=0; }
+  health=100; updateHealthUI();
+  score=0; combo=0; lives=3; hintsLeft=3; epiDoorVisited=false; graduated=false; finished=false; learnGlucoseIdx=0;
+  window._baseline=null;
+  lastH = mode==='game' ? 1+Math.floor(Math.random()*23) : 14;
+  lastM = mode==='game' ? [0,15,30,45][Math.floor(Math.random()*4)] : 0;
+  targetHour=(lastH+6)%24; targetMinute=lastM;
+  camera.position.set(0,1.65,2); chip.position.set(1.5,0,3.5);
+  document.getElementById('reactionVignette').style.display='none';
+  buildTeleportMenu();
+}
+function startMode(m){
+  mode=m; resetAll();
+  document.querySelectorAll('.modal-overlay.show').forEach(x=>x.classList.remove('show'));
+  handsFns.hide(); hideBlocker(); controls.lock();
+  chipSay(m==='learn'
+    ? "Welcome to Learning Mode! I'll teach you every station. Follow the green arrow and press E."
+    : "Game Mode! Beat the clock, build combos, and protect your lives. The checklist won't spoil the steps, so use your training!");
+}
+window.startMode=startMode;
+
+/* ---- learning guide arrow ---- */
+function learnTarget(){
+  let k=getLockedStation();
+  if(!k){
+    let b=1e9;
+    for(const kk in stationDefs){
+      if(isStationComplete(kk)&&!(kk==='epi'&&!epiDoorVisited)) continue;
+      const c=stationDefs[kk].center, d=Math.hypot(camera.position.x-c.x,camera.position.z-c.z);
+      if(d<b){b=d;k=kk;}
+    }
+  }
+  if(!k) return null;
+  const s=states[k];
+  switch(k){
+    case 'med': return !s.labelRead?'pillBottle':!s.stored?'cabinet':!s.clockSet?'wallClock':null;
+    case 'epi': return !s.reacted?'snack':!s.done?'epiCase':!epiDoorVisited?'door':null;
+    case 'picc':
+      if(!s.handsWashed) return 'sinkPicc'; if(!s.bagChecked) return 'nutrientBag'; if(!s.hung) return 'ivHook';
+      if(!s.spiked) return 'tubingSpike'; return s.monitored?null:'piccCap';
+    case 'insulin':
+      if(!s.handsWashed) return 'sinkIns'; if(s.glucose===null) return 'glucometer';
+      if(s.decision==='low') return s.dosed?null:'juiceBox';
+      return !s.injected?'insulinVial':(!s.disposed?'sharps':null);
+  }
+  return null;
+}
+function updateBeacon(dt){
+  if(mode!=='learn'||anyModalOpen()||!controls.isLocked){ beacon.visible=false; return; }
+  const id=learnTarget(); if(!id){ beacon.visible=false; return; }
+  beaconT+=dt; const p=hotspotData[id].pos;
+  beacon.visible=true; beacon.position.set(p.x,p.y+1.0+Math.sin(beaconT*4)*0.1,p.z); beacon.rotation.y+=dt*2;
+}
+
+/* ---- HUD ---- */
+function updateHud(){
+  const h=document.getElementById('gameHud'); let out;
+  if(mode==='game'){
+    const k=getLockedStation(); let t='';
+    if(k){ const r=Math.max(0,LIMITS[k]-elapsed[k]); t='<span class="chip'+(r<15?' warn':'')+'">⏱ '+Math.floor(r/60)+':'+String(Math.floor(r%60)).padStart(2,'0')+'</span>'; }
+    const m=Math.min(5,1+Math.floor(combo/2)), lv=Math.max(0,lives);
+    out='<span class="chip">⭐ '+score+'</span><span class="chip">🔥 x'+m+'</span><span class="chip">'+'❤️'.repeat(lv)+'🖤'.repeat(3-lv)+'</span><span class="chip">💡 '+hintsLeft+'</span>'+t;
+  } else {
+    out='<span class="chip">🎓 Learning Mode: no penalties. Follow the green arrow!</span><span class="chip">✅ '+Object.keys(stationDefs).filter(isStationComplete).length+'/4</span>';
+  }
+  if(out!==h._last){ h.innerHTML=out; h._last=out; }
+}
+
+/* ---- per-frame update ---- */
+function updateModeSystems(dt){
+  for(const k in stationDefs){
+    const newly=[];
+    for(const st of stationDefs[k].steps){
+      const id=k+'.'+st.key, d=stepDone(k,st.key);
+      if(d&&!prevDone[id]){ prevDone[id]=true; newly.push([k,st.key]); }
+      else if(!d&&prevDone[id]) delete prevDone[id];
+    }
+    if(newly.length) onSteps(newly);
+    const c=isStationComplete(k);
+    if(c&&!prevComplete[k]){ prevComplete[k]=true; onStationComplete(k); }
+    else if(!c) prevComplete[k]=false;
+  }
+  updateBeacon(dt);
+  document.getElementById('reactionVignette').style.display=(mode==='game'&&states.epi.reacted&&!states.epi.done)?'block':'none';
+  if(mode==='game'&&(controls.isLocked||anyModalOpen())){
+    for(const k in stationDefs){
+      if(isStationStarted(k)&&!isStationComplete(k)&&!scored[k]){
+        elapsed[k]+=dt;
+        if(!expired[k]&&elapsed[k]>LIMITS[k]){
+          expired[k]=true; wrongAction(k==='epi'?35:15);
+          chipSay(k==='epi'?"You took too long! Anaphylaxis gets worse every minute!":"Time's up on this station. You can still finish, but no time bonus!");
+        }
+      }
+    }
+    if(document.getElementById('modal-prime').classList.contains('show')&&primeProgress<100){
+      primeProgress=Math.max(0,primeProgress-14*dt);
+      document.getElementById('primeBar').style.width=primeProgress+'%';
+    }
+  }
+  if(mode==='learn'&&controls.isLocked&&!anyModalOpen()){
+    const k=nearestStation(), c=stationDefs[k].center;
+    if(!introduced[k]&&Math.hypot(camera.position.x-c.x,camera.position.z-c.z)<stationDefs[k].areaRadius+1.5){ introduced[k]=true; chipSay(INTRO[k]); }
+  }
+  updateHud();
+}
+
 /* ===== RESIZE & ANIMATION LOOP ===== */
 window.addEventListener('resize', ()=>{
   camera.aspect = innerWidth/innerHeight;
@@ -1661,6 +1989,7 @@ function animate(){
   handsFns.update(dt);
   renderChecklist();
   updateLockUI(dt);
+  updateModeSystems(dt);
 
   renderer.render(scene, camera);
 }
