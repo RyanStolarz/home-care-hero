@@ -47,7 +47,6 @@
     border:none;padding:10px 16px;border-radius:10px;cursor:pointer;font-weight:bold;font-size:13px;
     box-shadow:0 2px 8px rgba(0,0,0,0.4);}
   #hintBtn:hover{background:#ffd166;}
-  /* ===== NEW: area-lock / quit task UI ===== */
   #lockBar{position:absolute;top:16px;left:50%;transform:translateX(-50%);
     background:rgba(214,40,40,0.9);color:#fff;padding:8px 10px 8px 16px;border-radius:12px;
     font-size:13px;font-weight:bold;display:none;align-items:center;gap:10px;pointer-events:all;
@@ -56,7 +55,6 @@
   #lockBar button{background:#1b2740;color:#fff;border:2px solid #fff;border-radius:8px;
     padding:6px 12px;cursor:pointer;font-weight:bold;font-size:12px;margin:0;}
   #lockBar button:hover{background:#2a3a5c;}
-  /* ===== END NEW ===== */
   #damageFlash{position:absolute;inset:0;pointer-events:none;z-index:25;background:rgba(214,40,40,0.0);
     transition:background .15s;}
   .modal-overlay{position:absolute;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;
@@ -114,12 +112,10 @@
 </div>
 <div id="teleportMenu"></div>
 <button id="hintBtn">🐿️ Ask Chip for a Hint [H]</button>
-<!-- ===== NEW: lock bar with quit button ===== -->
 <div id="lockBar">
   <span id="lockText">🔒 Task in progress</span>
   <button id="quitTaskBtn">🚪 Quit Task</button>
 </div>
-<!-- ===== END NEW ===== -->
 <div id="voiceToggle"><label><input type="checkbox" id="voiceCheck" checked> 🔊 Chip's Voice</label></div>
 <div id="reactionVignette"></div>
 <div id="damageFlash"></div>
@@ -719,12 +715,10 @@ function epiCaseMesh(){
 }
 
 /* ===================================================================
-   PICC LINE EQUIPMENT — rebuilt in far more realistic detail:
-   - flat flexible TPN bag with printed label, hanging grommet,
-     spike port + additive port
-   - drip chamber + roller clamp on the tubing
-   - a real tube (TubeGeometry along a curve) running from the bag
-     all the way down to the catheter hub on the mannequin's arm
+   PICC LINE EQUIPMENT — rebuilt with far more realistic detail:
+   - flat flexible TPN bag with printed label (front + back), hanging
+     grommet, spike port + additive injection port, drip chamber,
+     roller clamp, and a real tube running down to the catheter.
    =================================================================== */
 function nutrientBagMesh(){
   const g = new THREE.Group();
@@ -835,8 +829,8 @@ function glucometerMesh(){
 
 /* ===================================================================
    MANNEQUIN ARM — now with a clear film dressing over the insertion
-   site, a StatLock securement device, a visible catheter hub, and
-   color-coded dual-lumen extension tubing with clamps.
+   site, a StatLock-style securement device, a visible catheter hub,
+   and color-coded dual-lumen extension tubing with clamps.
    =================================================================== */
 function mannequinArmMesh(){
   const g = new THREE.Group();
@@ -851,7 +845,6 @@ function mannequinArmMesh(){
   const hand = new THREE.Mesh(new THREE.SphereGeometry(0.07,14,14), skin);
   hand.scale.set(1,0.7,1.2); hand.position.set(0.78,-0.08,0); g.add(hand);
 
-  // Clear transparent film dressing over the insertion site
   const dressing = new THREE.Mesh(new THREE.PlaneGeometry(0.12,0.1),
     new THREE.MeshPhysicalMaterial({color:0xffffff, transparent:true, opacity:0.32, roughness:0.2, transmission:0.6, side:THREE.DoubleSide}));
   dressing.position.set(0.18,0.085,0.02); dressing.rotation.y = Math.PI/2.1; g.add(dressing);
@@ -863,15 +856,12 @@ function mannequinArmMesh(){
   insertionDot.position.copy(dressing.position); insertionDot.position.x += 0.002;
   insertionDot.rotation.copy(dressing.rotation); g.add(insertionDot);
 
-  // StatLock securement device anchoring the catheter to the skin
   const statlock = new THREE.Mesh(new RoundedBoxGeometry(0.05,0.028,0.014,2,0.004), stdMat(0xe8d9c0,0.5,0.1));
   statlock.position.set(0.26,0.078,0.03); g.add(statlock);
 
-  // Catheter hub bifurcation point
   const hubBase = new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.017,0.055,10), stdMat(0xf4e3c8,0.45,0.1));
   hubBase.rotation.z = Math.PI/2; hubBase.position.set(0.48,0.065,0.035); g.add(hubBase);
 
-  // Dual-lumen extension tubing with color-coded clamps (blue/red = common PICC lumen colors)
   function lumen(color, offsetZ){
     const lg = new THREE.Group();
     const tubeCurve = new THREE.CatmullRomCurve3([
@@ -894,7 +884,6 @@ function mannequinArmMesh(){
   g.userData.lumenBlue = lumenBlue;
   g.userData.lumenRed = lumenRed;
 
-  // A thin suture-wing strip near the hub for extra realism
   const wing = new THREE.Mesh(new RoundedBoxGeometry(0.035,0.012,0.02,2,0.003), stdMat(0xffffff,0.4,0.05));
   wing.position.set(0.44,0.07,0.035); g.add(wing);
 
@@ -1038,7 +1027,7 @@ insSink.position.set(insCenter.x-0.8,0,insCenter.z-1.5);
 scene.add(insSink);
 hotspot('sinkIns', new THREE.Vector3(insCenter.x-0.8,1.1,insCenter.z-1.5), 0x66ccff, 'Sink — Wash Hands', 0.5);
 
-/* ===== NEW: boundary ring that marks the locked task area on the floor ===== */
+/* ===== Boundary ring that marks the locked task area on the floor ===== */
 const boundaryRing = new THREE.Mesh(
   new THREE.RingGeometry(0.94,1,64),
   new THREE.MeshBasicMaterial({color:0xd62828, transparent:true, opacity:0.4, side:THREE.DoubleSide, depthWrite:false})
@@ -1086,7 +1075,7 @@ function updateMovement(dt){
   camera.position.z = Math.max(-lim, Math.min(lim, camera.position.z));
   camera.position.y = 1.65;
 
-  /* ===== NEW: confine the player to the active station's area ===== */
+  /* Confine the player to the active station's area while a task is started */
   const lockedKey = getLockedStation();
   if(lockedKey){
     const def = stationDefs[lockedKey];
@@ -1164,7 +1153,7 @@ function stepDone(k, key){
   if(k==='insulin' && key==='glucose') return states.insulin.glucose!==null;
   return !!states[k][key];
 }
-/* ===== NEW: area-lock helpers ===== */
+/* ===== Area-lock helpers ===== */
 function isStationStarted(k){ return stationDefs[k].steps.some(s=>stepDone(k,s.key)); }
 function isStationComplete(k){ return stationDefs[k].steps.every(s=>stepDone(k,s.key)); }
 function getLockedStation(){
@@ -1200,19 +1189,481 @@ function updateLockUI(dt){
 }
 function quitCurrentTask(){
   const k = getLockedStation();
-  if(!k) return;
+  if(!k){
+    chipSay("You're not locked into anything right now — explore freely!");
+    return;
+  }
   if(anyModalOpen()){
     document.querySelectorAll('.modal-overlay.show').forEach(m=>m.classList.remove('show'));
     handsFns.hide();
   }
   switch(k){
     case 'med':
-      states.med.labelRead=false; states.med.stored=false; states.med.clockSet=false;
+      states.med.labelRead = false; states.med.stored = false; states.med.clockSet = false;
       bottle1.visible = true;
       break;
     case 'epi':
-      states.epi.reacted=false; states.epi.done=false;
+      states.epi.reacted = false; states.epi.done = false;
       break;
     case 'picc':
       Object.assign(states.picc, {handsWashed:false, bagChecked:false, hung:false, spiked:false, primed:false, connected:false, monitored:false});
-      bag3D.vis
+      bag3D.visible = false;
+      break;
+    case 'insulin':
+      Object.assign(states.insulin, {handsWashed:false, glucose:null, decision:null, dosed:false, injected:false, disposed:false});
+      break;
+  }
+  chipSay("No worries — we backed out of that task. Walk up to the station whenever you're ready to try again from the start!");
+  beep(200,0.2,'triangle');
+  saveProgress();
+}
+document.getElementById('quitTaskBtn').addEventListener('click', quitCurrentTask);
+
+const everDone = {};
+function saveProgress(){
+  for(const k in stationDefs){
+    if(stationDefs[k].steps.every(s=>stepDone(k,s.key))) everDone[k] = true;
+  }
+  buildTeleportMenu();
+}
+function buildTeleportMenu(){
+  const menu = document.getElementById('teleportMenu');
+  menu.innerHTML='';
+  for(const k in stationDefs){
+    const b = document.createElement('button');
+    b.textContent = (everDone[k]?'✅ ':'') + stationDefs[k].name;
+    if(everDone[k]) b.classList.add('complete');
+    b.onclick = ()=>{
+      const lockedKey = getLockedStation();
+      if(lockedKey && lockedKey!==k){
+        chipSay(`Finish or quit your current task at ${stationDefs[lockedKey].name} before heading over there!`);
+        return;
+      }
+      camera.position.set(stationDefs[k].center.x*0.5, 1.65, stationDefs[k].center.z*0.5+2);
+      b.blur();
+      if(!anyModalOpen()) controls.lock();
+    };
+    menu.appendChild(b);
+  }
+}
+buildTeleportMenu();
+
+/* ===== HINT SYSTEM ===== */
+function giveHint(){
+  if(anyModalOpen()){ chipSay("Finish or close what's open first, then ask me again!"); return; }
+  let nearest=null, best=99;
+  for(const k in stationDefs){
+    const c = stationDefs[k].center;
+    const d = Math.hypot(camera.position.x-c.x, camera.position.z-c.z);
+    if(d<best){ best=d; nearest=k; }
+  }
+  if(best>13){
+    chipSay("Walk up to any glowing station and I'll help you figure out the next step!");
+    return;
+  }
+  const def = stationDefs[nearest];
+  const next = def.steps.find(s=>!stepDone(nearest, s.key));
+  if(!next){
+    chipSay("You've finished everything at this station — nice work! Try another one.");
+    return;
+  }
+  chipSay(next.hint);
+}
+
+let lastChecklistHTML = '';
+function renderChecklist(){
+  let nearest=null, best=99;
+  for(const k in stationDefs){
+    const c = stationDefs[k].center;
+    const d = Math.hypot(camera.position.x-c.x, camera.position.z-c.z);
+    if(d<best){best=d; nearest=k;}
+  }
+  let html;
+  if(best>13){ html='<h3>Walk to a glowing station...</h3><ul></ul>'; }
+  else{
+    const def = stationDefs[nearest];
+    html = `<h3>${def.name}</h3><ul>`;
+    def.steps.forEach(s=>{
+      const done = stepDone(nearest, s.key);
+      html += `<li class="${done?'done':''}">${done?'✔':'○'} ${s.text}</li>`;
+    });
+    html += '</ul>';
+  }
+  if(html!==lastChecklistHTML){ document.getElementById('checklist').innerHTML = html; lastChecklistHTML = html; }
+}
+
+/* ===== ROUTER ===== */
+function route(id){
+  switch(id){
+    case 'pillBottle':
+      if(states.med.stored){ chipSay("That's already locked away safely in the cabinet. Nice!"); return; }
+      document.getElementById('labelText').textContent =
+        'Oxycodone 5mg — Take every 6 hours. Store in a cool, dry, locked place out of reach of children and pets.';
+      handsFns.show('readLabel');
+      openModal('modal-label');
+      break;
+    case 'cabinet':
+      if(!states.med.labelRead){ chipSay("Check the label first before you decide what to do with it!"); return; }
+      if(states.med.stored){ chipSay("The medication is already locked up in there."); return; }
+      handsFns.show('store');
+      openModal('modal-store'); break;
+    case 'counterDecoy':
+      wrongAction(20);
+      chipSay("Leaving opioids out on the counter is risky — curious kids or pets could get into them!");
+      break;
+    case 'wallClock':
+      if(!states.med.stored){ chipSay("Let's decide how to store it safely first, then we'll set the timer!"); return; }
+      if(states.med.clockSet){ chipSay("The next dose time is already set — you're all done here!"); return; }
+      document.getElementById('rxText').textContent = 'Prescription: every 6 hours. Last dose logged at 2:00 PM. Set the clock to the next correct dose.';
+      resetClockUI();
+      handsFns.show('clock');
+      openModal('modal-clock');
+      break;
+    case 'snack':
+      if(states.epi.reacted) return;
+      states.epi.reacted = true;
+      chipSay("Uh oh! That had peanuts in it — your lips are swelling! This is an allergic emergency!");
+      beep(220,0.3);
+      saveProgress();
+      break;
+    case 'epiCase':
+      if(!states.epi.reacted){ chipSay("Everything looks okay for now — no need for the EpiPen yet!"); return; }
+      if(states.epi.done){ chipSay("You've already used the EpiPen — now get out that door!"); return; }
+      document.getElementById('epiThighStep').style.display='none';
+      document.getElementById('epiCapBtn').style.display='inline-block';
+      document.getElementById('epiHoldBar').style.width='0%';
+      handsFns.show('epiCap');
+      openModal('modal-epipen');
+      break;
+    case 'door':
+      if(!states.epi.done){ chipSay("Not yet — decide how to respond to the reaction first!"); return; }
+      openSuccess('🏆 You called 911!', "Even if you feel better, ALWAYS go to the hospital after using an EpiPen — the reaction can come back. Amazing work!");
+      saveProgress();
+      break;
+    case 'sinkPicc': case 'sinkIns':
+      chipSay("Scrub those hands! 20 full seconds, nice and soapy.");
+      if(id==='sinkPicc') states.picc.handsWashed=true; else states.insulin.handsWashed=true;
+      saveProgress();
+      break;
+    case 'nutrientBag':
+      if(!states.picc.handsWashed){ chipSay("Hands first, please!"); return; }
+      if(states.picc.bagChecked){ chipSay("This bag is already checked — go hang it on the IV pole hook!"); return; }
+      handsFns.show('bagInspect');
+      openModal('modal-bag'); break;
+    case 'ivHook':
+      if(!states.picc.bagChecked){ chipSay("Let's double-check that bag before we hang it up!"); return; }
+      if(states.picc.hung){ chipSay("The bag is already hanging up there."); return; }
+      states.picc.hung = true; bag3D.visible = true; chipSay("Hung above heart level — gravity does the rest!"); saveProgress(); break;
+    case 'tubingSpike':
+      if(!states.picc.hung){ chipSay("Hang the bag first, then we'll spike it!"); return; }
+      if(states.picc.spiked){ chipSay("Already spiked — next, head to the PICC line cap."); return; }
+      handsFns.show('spike');
+      openModal('modal-spike'); break;
+    case 'piccCap':
+      if(!states.picc.spiked){ chipSay("We need to spike the bag before connecting!"); return; }
+      if(states.picc.connected){
+        if(!states.picc.monitored){ handsFns.show('bagInspect'); openModal('modal-monitor'); }
+        else chipSay("The PICC line is connected and checked — great work!");
+        return;
+      }
+      if(!states.picc.primed){ primeProgress=0; document.getElementById('primeBar').style.width='0%'; handsFns.show('prime'); openModal('modal-prime'); return; }
+      scrubProgress=0;
+      document.getElementById('scrubBar').style.width='0%';
+      document.getElementById('connectBtn').style.display='none';
+      handsFns.show('scrub');
+      openModal('modal-cleanconnect');
+      break;
+    case 'glucometer':
+      if(!states.insulin.handsWashed){ chipSay("Wash up first!"); return; }
+      if(states.insulin.injected && !states.insulin.disposed){ chipSay("Dispose of that needle first!"); return; }
+      if(states.insulin.disposed){
+        Object.assign(states.insulin, {glucose:null, decision:null, dosed:false, injected:false, disposed:false});
+      }
+      document.getElementById('glucoseResult').textContent = 'Press the button to prick your finger and test.';
+      document.getElementById('glucoseContinue').style.display='none';
+      handsFns.show('glucoTest');
+      openModal('modal-glucometer');
+      break;
+    case 'insulinVial':
+      if(states.insulin.glucose===null){ chipSay("Test your blood sugar first!"); return; }
+      if(states.insulin.decision==='low'){ chipSay("Your sugar is LOW — think carefully before using insulin right now!"); return; }
+      if(states.insulin.injected){ chipSay(states.insulin.disposed ? "All done with this round — test again whenever you like." : "You already injected — dispose of the needle first!"); return; }
+      openSyringeModal();
+      break;
+    case 'juiceBox':
+      if(states.insulin.decision!=='low'){ chipSay("No need for juice right now — check your sugar situation first!"); return; }
+      if(states.insulin.dosed){ chipSay("You already had your juice — recheck your sugar in 15 minutes."); return; }
+      states.insulin.dosed = true;
+      states.insulin.disposed = true;
+      saveProgress();
+      openSuccess('🏆 Low Sugar Treated!', "Fast-acting sugar first, never insulin, when your blood sugar is low. Recheck in 15 minutes!");
+      break;
+    case 'sharps': case 'trashDecoy':
+      if(!states.insulin.injected || states.insulin.disposed){ chipSay("Nothing to dispose of right now!"); return; }
+      insulinFns.dispose(id==='sharps');
+      break;
+  }
+}
+
+/* ===== MEDICATION LOGIC ===== */
+let targetHour = 20, targetMinute = 0;
+let curHour = 8, curMinute = 0;
+function resetClockUI(){ curHour=8; curMinute=0; updateClockHands(); }
+function updateClockHands(){
+  document.getElementById('hourHand').style.transform = `rotate(${(curHour%12)*30 + curMinute*0.5}deg)`;
+  document.getElementById('minuteHand').style.transform = `rotate(${curMinute*6}deg)`;
+  document.getElementById('digitalReadout').textContent = String(curHour).padStart(2,'0')+':'+String(curMinute).padStart(2,'0');
+  hourHand3D.rotation.z = -((curHour%12)*30 + curMinute*0.5)*Math.PI/180;
+}
+function setupClockDrag(){
+  const face = document.getElementById('clockFace');
+  let dragging = null;
+  function angleFromEvent(e){
+    const r = face.getBoundingClientRect();
+    const cx = r.left + r.width/2, cy = r.top + r.height/2;
+    const dx = e.clientX - cx, dy = e.clientY - cy;
+    let deg = Math.atan2(dx,-dy) * 180/Math.PI;
+    if(deg<0) deg += 360;
+    return deg;
+  }
+  document.getElementById('hourHand').addEventListener('mousedown', e=>{ e.preventDefault(); dragging='hour'; });
+  document.getElementById('minuteHand').addEventListener('mousedown', e=>{ e.preventDefault(); dragging='minute'; });
+  document.addEventListener('mousemove', e=>{
+    if(!dragging) return;
+    const deg = angleFromEvent(e);
+    if(dragging==='hour'){ curHour = Math.floor(deg/30)%12; if(curHour===0) curHour=12; }
+    else { curMinute = (Math.round(deg/30)*5)%60; }
+    updateClockHands();
+  });
+  document.addEventListener('mouseup', ()=>dragging=null);
+}
+setupClockDrag();
+
+const medFns = {
+  labelDone(){ states.med.labelRead = true; closeModal('modal-label'); saveProgress(); },
+  storeChoice(correct){
+    closeModal('modal-store');
+    if(correct){ states.med.stored = true; bottle1.visible = false; chipSay("Yes! Cool, dry, locked, and out of reach. That's exactly right."); }
+    else { wrongAction(20); chipSay("Let's not risk it — opioids need to be locked away safely."); }
+    saveProgress();
+  },
+  confirmClock(){
+    const h24 = curHour===12 ? 12 : curHour+12;
+    const totalMinutes = h24*60+curMinute;
+    const targetTotal = targetHour*60+targetMinute;
+    const diff = Math.abs(totalMinutes-targetTotal);
+    if(diff<=15){
+      states.med.clockSet = true;
+      closeModal('modal-clock');
+      openSuccess('⏰ Perfect Timing!', "You set it to 8:00 PM — exactly 6 hours after the 2:00 PM dose. Spacing doses correctly prevents dangerous overlap!");
+    } else {
+      wrongAction(15);
+      chipSay("Not quite — remember, it's every 6 hours from 2:00 PM. Try again!");
+    }
+    saveProgress();
+  }
+};
+window.medFns = medFns;
+
+/* ===== EPIPEN LOGIC ===== */
+let epiHoldTimer = null, epiHoldAmount = 0;
+const epiFns = {
+  removeCap(){
+    document.getElementById('epiCapBtn').style.display='none';
+    document.getElementById('epiThighStep').style.display='block';
+    handsFns.show('epiCap');
+    chipSay("Good — cap's off. Now where should this go?");
+  },
+  startHold(){
+    handsFns.show('epiHold');
+    epiHoldAmount = 0;
+    epiHoldTimer = setInterval(()=>{
+      epiHoldAmount += 100/30;
+      document.getElementById('epiHoldBar').style.width = Math.min(100,epiHoldAmount)+'%';
+      if(epiHoldAmount>=100){
+        clearInterval(epiHoldTimer);
+        states.epi.done = true;
+        closeModal('modal-epipen');
+        chipSay("Perfect! Outer thigh, held for 3 full seconds. Now get to that door!");
+        saveProgress();
+      }
+    }, 100);
+  },
+  stopHold(){
+    clearInterval(epiHoldTimer);
+    if(epiHoldAmount<100){ document.getElementById('epiHoldBar').style.width='0%'; epiHoldAmount=0; }
+  },
+  startInnerArm(){
+    wrongAction(25);
+    chipSay("The outer thigh is the safest, fastest spot — it works even through clothing!");
+  }
+};
+window.epiFns = epiFns;
+
+/* ===== PICC LOGIC ===== */
+let primeProgress = 0, scrubProgress = 0, scrubTimer = null;
+const piccFns = {
+  bagChoice(correct){
+    closeModal('modal-bag');
+    if(correct){ states.picc.bagChecked = true; chipSay("Clear and in-date — safe to use. Let's hang it up!"); }
+    else { wrongAction(20); chipSay("Cloudy or expired bags should never be used — always double check before hanging!"); }
+    saveProgress();
+  },
+  spike(correct){
+    closeModal('modal-spike');
+    if(correct){ states.picc.spiked = true; chipSay("Nice, clean spike — no contamination. On to priming the tubing!"); }
+    else { wrongAction(20); chipSay("Touching the sterile tip breaks sterility — always line it up without touching!"); }
+    saveProgress();
+  },
+  flick(){
+    primeProgress += 20;
+    document.getElementById('primeBar').style.width = Math.min(100,primeProgress)+'%';
+    if(primeProgress>=100){
+      states.picc.primed = true;
+      closeModal('modal-prime');
+      chipSay("All the air's out — safe to connect now!");
+      saveProgress();
+    }
+  },
+  startScrub(){
+    handsFns.show('scrub');
+    scrubTimer = setInterval(()=>{
+      scrubProgress += 100/15;
+      document.getElementById('scrubBar').style.width = Math.min(100,scrubProgress)+'%';
+      if(scrubProgress>=100){
+        clearInterval(scrubTimer);
+        document.getElementById('connectBtn').style.display='inline-block';
+      }
+    }, 100);
+  },
+  stopScrub(){ clearInterval(scrubTimer); },
+  connect(){
+    states.picc.connected = true;
+    closeModal('modal-cleanconnect');
+    chipSay("Connected! Let's keep an eye on that insertion site now.");
+    handsFns.show('bagInspect');
+    openModal('modal-monitor');
+  },
+  monitor(correct){
+    closeModal('modal-monitor');
+    if(correct){ states.picc.monitored = true; openSuccess('🏆 PICC Line Secured!', "Clean, dry, and healthy-looking — exactly what you want to see. Great monitoring!"); }
+    else { wrongAction(20); chipSay("Redness and warmth can mean infection — tell a nurse or doctor right away if you see that!"); }
+    saveProgress();
+  }
+};
+window.piccFns = piccFns;
+
+/* ===== INSULIN LOGIC ===== */
+function openSyringeModal(){
+  const baseline = 4;
+  let extra = 0;
+  if(states.insulin.glucose>250) extra = 4;
+  else if(states.insulin.glucose>180) extra = 2;
+  const correctUnits = baseline+extra;
+  document.getElementById('doseChartText').textContent =
+    `Your reading: ${states.insulin.glucose} mg/dL. Baseline dose: ${baseline} units. Sliding scale: +2 units if 181-250, +4 units if above 250. Drag the slider to the correct total dose.`;
+  const slider = document.getElementById('unitSlider');
+  slider.value = 0;
+  document.getElementById('unitLabel').textContent = '0 units';
+  document.getElementById('syringeFill').style.width='0%';
+  slider.oninput = ()=>{
+    document.getElementById('unitLabel').textContent = slider.value+' units';
+    document.getElementById('syringeFill').style.width = (slider.value/20*100)+'%';
+  };
+  window._correctUnits = correctUnits;
+  handsFns.show('drawSyringe');
+  openModal('modal-syringe');
+}
+const insulinFns = {
+  testGlucose(){
+    const roll = Math.random();
+    let reading;
+    if(roll<0.3) reading = Math.floor(50+Math.random()*20);
+    else if(roll<0.6) reading = Math.floor(100+Math.random()*80);
+    else if(roll<0.85) reading = Math.floor(190+Math.random()*60);
+    else reading = Math.floor(260+Math.random()*60);
+    states.insulin.glucose = reading;
+    document.getElementById('glucoseResult').textContent = `Reading: ${reading} mg/dL`;
+    document.getElementById('glucoseContinue').style.display='inline-block';
+    saveProgress();
+  },
+  afterReading(){
+    closeModal('modal-glucometer');
+    if(states.insulin.glucose<70){
+      states.insulin.decision = 'low';
+      openModal('modal-lowsugar');
+    } else {
+      states.insulin.decision = 'normal';
+      chipSay("Your sugar is in a safe range for insulin. Head to the vial and syringe when ready.");
+    }
+  },
+  lowChoice(correct){
+    closeModal('modal-lowsugar');
+    if(correct){ chipSay("Yes! Go grab that juice box right away — fast sugar first, always."); }
+    else { wrongAction(25); chipSay("Giving insulin when you're already low is dangerous — it would drop you even further!"); states.insulin.decision='low'; }
+  },
+  confirmUnits(){
+    const slider = document.getElementById('unitSlider');
+    const chosen = parseInt(slider.value,10);
+    closeModal('modal-syringe');
+    if(chosen===window._correctUnits){
+      states.insulin.dosed = true;
+      chipSay(`Correct! ${chosen} units, right on the sliding scale. Now let's inject.`);
+      handsFns.show('inject');
+      openModal('modal-inject');
+    } else {
+      wrongAction(20);
+      chipSay(`Not quite — baseline plus sliding scale should total ${window._correctUnits} units. Let's try again.`);
+    }
+  },
+  injectSite(correct){
+    closeModal('modal-inject');
+    if(correct){
+      states.insulin.injected = true;
+      chipSay("Perfect spot — pinched subcutaneous fat in the abdomen. Now dispose of that needle safely!");
+    } else {
+      wrongAction(25);
+      chipSay("Never inject near a vein — that could send insulin into your bloodstream way too fast!");
+    }
+    saveProgress();
+  },
+  dispose(correct){
+    if(correct){
+      states.insulin.disposed = true;
+      openSuccess('🏆 Insulin Dose Complete!', "Sharps container — exactly right. Needles should never go in regular trash where someone could get hurt.");
+    } else {
+      wrongAction(20);
+      chipSay("Needles always go in the sharps container, never regular trash!");
+    }
+    saveProgress();
+  }
+};
+window.insulinFns = insulinFns;
+
+/* ===== RESIZE & ANIMATION LOOP ===== */
+window.addEventListener('resize', ()=>{
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+let lastTime = performance.now();
+function animate(){
+  requestAnimationFrame(animate);
+  const now = performance.now();
+  const dt = Math.min(0.05, (now-lastTime)/1000);
+  lastTime = now;
+
+  updateMovement(dt);
+  updateHover();
+  updateChip(dt);
+  handsFns.update(dt);
+  renderChecklist();
+  updateLockUI(dt);
+
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>
