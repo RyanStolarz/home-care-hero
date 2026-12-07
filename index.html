@@ -331,7 +331,8 @@ function makeSignSprite(text, scale=1){
     ctx.fillStyle='rgba(20,25,45,0.85)'; roundRect(ctx,0,0,cw,ch,22); ctx.fill();
     ctx.strokeStyle='rgba(255,183,3,0.6)'; ctx.lineWidth=3; roundRect(ctx,3,3,cw-6,ch-6,20); ctx.stroke();
     ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#ffd166';
-    let fs=34; ctx.font=`bold %%MATHBLOCK0%%{fs}px Arial`; }
+    let fs=34; ctx.font=`bold ${fs}px Arial`;
+    while(ctx.measureText(text).width > cw-28 && fs>13){ fs--; ctx.font=`bold ${fs}px Arial`; }
     ctx.fillText(text, cw/2, ch/2);
   }, w, h);
   const spr = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true}));
